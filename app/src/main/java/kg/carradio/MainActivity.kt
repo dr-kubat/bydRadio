@@ -1,0 +1,457 @@
+package kg.carradio
+
+import android.Manifest
+import android.content.ClipboardManager
+import android.content.ComponentName
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.text.InputType
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.button.MaterialButton
+import com.google.common.util.concurrent.ListenableFuture
+import kotlin.concurrent.thread
+
+class MainActivity : AppCompatActivity() {
+
+    private var controllerFuture: ListenableFuture<MediaController>? = null
+    private var controller: MediaController? = null
+
+    private lateinit var stations: MutableList<Station>
+    private lateinit var adapter: StationAdapter
+    private lateinit var grid: RecyclerView
+    private lateinit var stationName: TextView
+    private lateinit var trackTitle: TextView
+    private lateinit var statusText: TextView
+    private lateinit var emptyHint: TextView
+    private lateinit var btnPlay: MaterialButton
+
+    /** «Подпись» плейлиста, который сейчас загружен в плеер. */
+    private var syncedSignature: String? = null
+
+    private val importLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { importFromUri(it) } }
+    private val exportLauncher =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("audio/x-mpegurl")) { uri -> uri?.let { exportToUri(it) } }
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    private val playerListener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) = updateUi()
+    }
+
+    // ---------------------------------------------------------------- lifecycle
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        stations = StationStore.load(this)
+        adapter = StationAdapter(onClick = { playStation(it) }, onLongClick = { showStationMenu(it) })
+        setupViews()
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        handleIncomingIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        setupViews() // перестроить разметку под новую ориентацию
+        updateUi()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val token = SessionToken(this, ComponentName(this, PlaybackService::class.java))
+        val future = MediaController.Builder(this, token).buildAsync()
+        controllerFuture = future
+        future.addListener({
+            val c = try { future.get() } catch (_: Exception) { return@addListener }
+            controller = c
+            c.addListener(playerListener)
+            onControllerReady(c)
+        }, ContextCompat.getMainExecutor(this))
+    }
+
+    override fun onStop() {
+        controller?.removeListener(playerListener)
+        controllerFuture?.let { MediaController.releaseFuture(it) }
+        controller = null
+        controllerFuture = null
+        super.onStop()
+    }
+
+    // ---------------------------------------------------------------- views
+
+    private fun setupViews() {
+        setContentView(R.layout.activity_main)
+        grid = findViewById(R.id.grid)
+        stationName = findViewById(R.id.stationName)
+        trackTitle = findViewById(R.id.trackTitle)
+        statusText = findViewById(R.id.statusText)
+        emptyHint = findViewById(R.id.emptyHint)
+        btnPlay = findViewById(R.id.btnPlay)
+        trackTitle.isSelected = true // бегущая строка
+
+        grid.layoutManager = GridLayoutManager(this, spanCount())
+        grid.adapter = adapter
+        adapter.submit(stations)
+
+        findViewById<View>(R.id.btnPrev).setOnClickListener { skip(next = false) }
+        findViewById<View>(R.id.btnNext).setOnClickListener { skip(next = true) }
+        btnPlay.setOnClickListener { togglePlay() }
+        findViewById<View>(R.id.btnAdd).setOnClickListener { showEditDialog(null) }
+        findViewById<View>(R.id.btnMenu).setOnClickListener { showMainMenu() }
+        updateEmpty()
+    }
+
+    private fun spanCount(): Int {
+        val cfg = resources.configuration
+        val landscape = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val gridWidthDp = if (landscape) cfg.screenWidthDp * 0.62f else cfg.screenWidthDp.toFloat()
+        return maxOf(2, (gridWidthDp / 190f).toInt())
+    }
+
+    private fun updateEmpty() {
+        emptyHint.visibility = if (stations.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    private fun updateUi() {
+        val c = controller
+        val currentId = c?.currentMediaItem?.mediaId
+        val station = stations.find { it.id == currentId }
+        stationName.text = station?.name ?: getString(R.string.no_station)
+
+        // Название песни из потока (ICY-метаданные), если станция его передаёт
+        val md = c?.mediaMetadata
+        val live = listOfNotNull(md?.artist?.toString(), md?.title?.toString())
+            .filter { it.isNotBlank() && it != station?.name }
+            .joinToString(" — ")
+        trackTitle.text = live
+
+        statusText.text = when {
+            c == null -> ""
+            c.playerError != null -> getString(R.string.status_reconnect)
+            c.playbackState == Player.STATE_BUFFERING -> getString(R.string.status_buffering)
+            c.isPlaying -> getString(R.string.status_playing)
+            station != null -> getString(R.string.status_paused)
+            else -> ""
+        }
+        val playing = c?.playWhenReady == true
+        btnPlay.setIconResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
+        adapter.setCurrent(currentId)
+    }
+
+    // ---------------------------------------------------------------- playback
+
+    private fun signature() = stations.joinToString("\n") { "${it.id}|${it.url}|${it.name}" }
+
+    private fun buildItems(): List<MediaItem> = stations.map { s ->
+        MediaItem.Builder()
+            .setMediaId(s.id)
+            .setUri(s.url)
+            .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(Uri.parse(s.url)).build())
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(s.name)
+                    .setDisplayTitle(s.name)
+                    .setIsPlayable(true)
+                    .setIsBrowsable(false)
+                    .build()
+            )
+            .build()
+    }
+
+    private fun onControllerReady(c: MediaController) {
+        val ids = (0 until c.mediaItemCount).map { c.getMediaItemAt(it).mediaId }
+        if (ids.isNotEmpty() && ids == stations.map { it.id }) {
+            // Сервис уже играет наш список (приложение просто открыли снова)
+            syncedSignature = signature()
+        } else if (stations.isNotEmpty()) {
+            val lastIdx = stations.indexOfFirst { it.id == StationStore.lastId(this) }.coerceAtLeast(0)
+            loadPlaylist(c, lastIdx)
+            if (StationStore.autoplay(this)) c.play()
+        }
+        updateUi()
+    }
+
+    private fun loadPlaylist(c: MediaController, index: Int) {
+        c.setMediaItems(buildItems(), index, C.TIME_UNSET)
+        c.prepare()
+        syncedSignature = signature()
+    }
+
+    /** Вызывается после любых правок списка станций. */
+    private fun syncPlaylist() {
+        val c = controller ?: return
+        if (signature() == syncedSignature) return
+        if (stations.isEmpty()) {
+            c.stop()
+            c.clearMediaItems()
+            syncedSignature = signature()
+            return
+        }
+        val curId = c.currentMediaItem?.mediaId
+        val wasPlaying = c.playWhenReady
+        val idx = stations.indexOfFirst { it.id == curId }
+        loadPlaylist(c, idx.coerceAtLeast(0))
+        if (wasPlaying && idx >= 0) c.play()
+    }
+
+    private fun playStation(s: Station) {
+        val c = controller ?: return
+        val idx = stations.indexOf(s)
+        if (idx < 0) return
+        if (signature() != syncedSignature) {
+            loadPlaylist(c, idx)
+        } else if (c.currentMediaItemIndex != idx || c.playbackState == Player.STATE_IDLE) {
+            c.seekToDefaultPosition(idx)
+        }
+        if (c.playbackState == Player.STATE_IDLE) c.prepare()
+        c.play()
+        StationStore.setLastId(this, s.id)
+    }
+
+    private fun togglePlay() {
+        val c = controller ?: return
+        if (c.mediaItemCount == 0) {
+            if (stations.isNotEmpty()) playStation(stations[0])
+            return
+        }
+        if (c.playWhenReady) {
+            c.pause()
+        } else {
+            // Живой эфир: после паузы начинаем с «сейчас», а не с буфера
+            c.seekToDefaultPosition()
+            if (c.playbackState == Player.STATE_IDLE) c.prepare()
+            c.play()
+        }
+    }
+
+    private fun skip(next: Boolean) {
+        val c = controller ?: return
+        if (c.mediaItemCount == 0) return
+        if (next) c.seekToNextMediaItem() else c.seekToPreviousMediaItem()
+        if (c.playbackState == Player.STATE_IDLE) c.prepare()
+        c.play()
+    }
+
+    // ---------------------------------------------------------------- editing
+
+    private fun refresh() {
+        StationStore.save(this, stations)
+        adapter.submit(stations)
+        updateEmpty()
+        syncPlaylist()
+        updateUi()
+    }
+
+    private fun bigEdit(hint: String, value: String, uri: Boolean = false, multiline: Boolean = false) =
+        EditText(this).apply {
+            this.hint = hint
+            setText(value)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+            inputType = when {
+                multiline -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                uri -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+                else -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            }
+            if (multiline) {
+                minLines = 5
+                maxLines = 10
+                gravity = Gravity.TOP or Gravity.START
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            }
+        }
+
+    private fun dialogBox(vararg views: View) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        setPadding(pad, pad / 2, pad, 0)
+        views.forEach { addView(it) }
+    }
+
+    /** Добавление (station == null) или изменение станции. */
+    private fun showEditDialog(station: Station?, presetUrl: String = "") {
+        val nameEdit = bigEdit(getString(R.string.hint_name), station?.name ?: "")
+        val urlEdit = bigEdit(getString(R.string.hint_url), station?.url ?: presetUrl, uri = true)
+        AlertDialog.Builder(this)
+            .setTitle(if (station == null) R.string.add_station else R.string.edit_station)
+            .setView(dialogBox(nameEdit, urlEdit))
+            .setPositiveButton(R.string.save) { _, _ ->
+                val url = urlEdit.text.toString().trim()
+                val name = nameEdit.text.toString().trim()
+                if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) {
+                    toast(getString(R.string.bad_url))
+                    return@setPositiveButton
+                }
+                toast(getString(R.string.checking))
+                thread {
+                    val resolved = StreamResolver.resolve(url)
+                    runOnUiThread {
+                        val finalName = name.ifEmpty { Playlists.hostName(url) }
+                        if (station == null) {
+                            stations += Station(StationStore.newId(), finalName, resolved)
+                        } else {
+                            station.name = finalName
+                            station.url = resolved
+                        }
+                        refresh()
+                    }
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun showStationMenu(s: Station) {
+        val options = arrayOf(
+            getString(R.string.edit),
+            getString(R.string.move_up),
+            getString(R.string.move_down),
+            getString(R.string.delete)
+        )
+        AlertDialog.Builder(this)
+            .setTitle(s.name)
+            .setItems(options) { _, which ->
+                val i = stations.indexOf(s)
+                when (which) {
+                    0 -> showEditDialog(s)
+                    1 -> if (i > 0) { stations.add(i - 1, stations.removeAt(i)); refresh() }
+                    2 -> if (i in 0 until stations.size - 1) { stations.add(i + 1, stations.removeAt(i)); refresh() }
+                    3 -> AlertDialog.Builder(this)
+                        .setMessage(getString(R.string.confirm_delete, s.name))
+                        .setPositiveButton(R.string.delete) { _, _ -> stations.remove(s); refresh() }
+                        .setNegativeButton(R.string.cancel, null)
+                        .show()
+                }
+            }
+            .show()
+    }
+
+    private fun showMainMenu() {
+        val autoplay = StationStore.autoplay(this)
+        val options = arrayOf(
+            getString(R.string.menu_paste),
+            getString(R.string.menu_import),
+            getString(R.string.menu_export),
+            getString(if (autoplay) R.string.menu_autoplay_on else R.string.menu_autoplay_off),
+            getString(R.string.menu_clear)
+        )
+        AlertDialog.Builder(this)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> showPasteDialog()
+                    1 -> importLauncher.launch(arrayOf("*/*"))
+                    2 -> exportLauncher.launch("stations.m3u")
+                    3 -> {
+                        StationStore.setAutoplay(this, !autoplay)
+                        toast(getString(if (!autoplay) R.string.menu_autoplay_on else R.string.menu_autoplay_off))
+                    }
+                    4 -> AlertDialog.Builder(this)
+                        .setMessage(R.string.confirm_clear)
+                        .setPositiveButton(R.string.delete) { _, _ -> stations.clear(); refresh() }
+                        .setNegativeButton(R.string.cancel, null)
+                        .show()
+                }
+            }
+            .show()
+    }
+
+    /** Вставка сразу многих станций: M3U, PLS или строки «Название | URL». */
+    private fun showPasteDialog() {
+        val clip = (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager)
+            .primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString() ?: ""
+        val edit = bigEdit(getString(R.string.hint_paste), if (clip.contains("http", true)) clip else "", multiline = true)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.menu_paste)
+            .setView(dialogBox(edit))
+            .setPositiveButton(R.string.add) { _, _ -> addParsed(Playlists.parse(edit.text.toString())) }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun addParsed(pairs: List<Pair<String, String>>) {
+        if (pairs.isEmpty()) {
+            toast(getString(R.string.nothing_found))
+            return
+        }
+        toast(getString(R.string.checking))
+        thread {
+            val resolved = pairs.map { (name, url) -> name to StreamResolver.resolve(url) }
+            runOnUiThread {
+                val existing = stations.map { it.url }.toMutableSet()
+                var added = 0
+                resolved.forEach { (name, url) ->
+                    if (existing.add(url)) {
+                        stations += Station(StationStore.newId(), name, url)
+                        added++
+                    }
+                }
+                refresh()
+                toast(getString(R.string.added_n, added))
+            }
+        }
+    }
+
+    private fun importFromUri(uri: Uri) {
+        try {
+            val text = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: ""
+            addParsed(Playlists.parse(text))
+        } catch (e: Exception) {
+            toast(getString(R.string.error_prefix) + e.message)
+        }
+    }
+
+    private fun exportToUri(uri: Uri) {
+        try {
+            contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { w ->
+                w.write("#EXTM3U\n")
+                stations.forEach { w.write("#EXTINF:-1,${it.name}\n${it.url}\n") }
+            }
+            toast(getString(R.string.exported_n, stations.size))
+        } catch (e: Exception) {
+            toast(getString(R.string.error_prefix) + e.message)
+        }
+    }
+
+    /** Открытие .m3u/.pls файла или ссылки «через» приложение. */
+    private fun handleIncomingIntent(intent: Intent?) {
+        if (intent == null || intent.action != Intent.ACTION_VIEW) return
+        val data = intent.data ?: return
+        intent.action = null // не обрабатывать повторно
+        when (data.scheme?.lowercase()) {
+            "content", "file" -> importFromUri(data)
+            "http", "https" -> showEditDialog(null, data.toString())
+        }
+    }
+
+    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+}

@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- антенна -->
+    <path android:strokeColor="#FFFFB300" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M40,42L66,30" />
+    <!-- корпус -->
+    <path android:fillColor="#FFFFB300" android:pathData="M34,42h40a6,6 0,0 1,6 6v22a6,6 0,0 1,-6 6h-40a6,6 0,0 1,-6 -6v-22a6,6 0,0 1,6 -6z" />
+    <!-- динамик -->
+    <path android:fillColor="#FF101820" android:pathData="M46,59m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0" />
+    <!-- шкала -->
+    <path android:fillColor="#FF101820" android:pathData="M60,51h14v4h-14zM60,59h14v3h-14zM60,65h10v3h-10z" />
+</vector>

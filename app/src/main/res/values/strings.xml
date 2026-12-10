@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Car Radio</string>
+    <string name="no_station">Станция не выбрана</string>
+    <string name="status_playing">● В эфире</string>
+    <string name="status_paused">Пауза</string>
+    <string name="status_buffering">Подключение…</string>
+    <string name="status_reconnect">Нет связи, переподключаюсь…</string>
+    <string name="prev">Предыдущая</string>
+    <string name="next">Следующая</string>
+    <string name="play">Играть / пауза</string>
+    <string name="menu">Меню</string>
+    <string name="add">Добавить</string>
+    <string name="add_station">Добавить станцию</string>
+    <string name="edit_station">Изменить станцию</string>
+    <string name="hint_name">Название</string>
+    <string name="hint_url">Адрес потока (http://…)</string>
+    <string name="hint_paste">Вставьте список: M3U, PLS или строки «Название | URL»</string>
+    <string name="save">Сохранить</string>
+    <string name="cancel">Отмена</string>
+    <string name="edit">Изменить</string>
+    <string name="move_up">Переместить выше</string>
+    <string name="move_down">Переместить ниже</string>
+    <string name="delete">Удалить</string>
+    <string name="confirm_delete">Удалить «%1$s»?</string>
+    <string name="confirm_clear">Удалить все станции?</string>
+    <string name="bad_url">Адрес должен начинаться с http:// или https://</string>
+    <string name="checking">Проверяю ссылку…</string>
+    <string name="nothing_found">Ссылок не найдено</string>
+    <string name="added_n">Добавлено станций: %1$d</string>
+    <string name="exported_n">Сохранено станций: %1$d</string>
+    <string name="error_prefix">Ошибка: </string>
+    <string name="menu_paste">Вставить список станций</string>
+    <string name="menu_import">Импорт из файла (M3U / PLS / TXT)</string>
+    <string name="menu_export">Экспорт в файл M3U</string>
+    <string name="menu_autoplay_on">Автозапуск при открытии: ВКЛ</string>
+    <string name="menu_autoplay_off">Автозапуск при открытии: ВЫКЛ</string>
+    <string name="menu_clear">Удалить все станции</string>
+    <string name="empty_hint">Станций пока нет.\nНажмите «+», чтобы добавить адрес потока,\nили «⋮» → «Вставить список станций».</string>
+</resources>
