@@ -58,6 +58,10 @@ class MainActivity : AppCompatActivity() {
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { importFromUri(it) } }
     private val exportLauncher =
         registerForActivityResult(ActivityResultContracts.CreateDocument("audio/x-mpegurl")) { uri -> uri?.let { exportToUri(it) } }
+    private val catalogLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+            if (r.data?.getBooleanExtra(CatalogActivity.EXTRA_MANUAL, false) == true) showEditDialog(null)
+        }
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -73,7 +77,7 @@ class MainActivity : AppCompatActivity() {
         adapter = StationAdapter(
             onClick = { playStation(it) },
             onLongClick = { showStationMenu(it) },
-            onAdd = { showEditDialog(null) }
+            onAdd = { openCatalog() }
         )
         setupViews()
         if (Build.VERSION.SDK_INT >= 33 &&
@@ -108,6 +112,21 @@ class MainActivity : AppCompatActivity() {
             onControllerReady(c)
         }, ContextCompat.getMainExecutor(this))
     }
+
+    override fun onResume() {
+        super.onResume()
+        // Станции могли добавить или убрать в каталоге
+        val fresh = StationStore.load(this)
+        if (fresh != stations) {
+            stations = fresh
+            adapter.submit(stations)
+            updateEmpty()
+            syncPlaylist()
+            updateUi()
+        }
+    }
+
+    private fun openCatalog() = catalogLauncher.launch(Intent(this, CatalogActivity::class.java))
 
     override fun onStop() {
         controller?.removeListener(playerListener)
@@ -396,7 +415,7 @@ class MainActivity : AppCompatActivity() {
                     2 -> if (i in 0 until stations.size - 1) { stations.add(i + 1, stations.removeAt(i)); refresh() }
                     3 -> AlertDialog.Builder(this)
                         .setMessage(getString(R.string.confirm_delete, s.name))
-                        .setPositiveButton(R.string.delete) { _, _ -> stations.remove(s); refresh() }
+                        .setPositiveButton(R.string.delete) { _, _ -> stations.remove(s); StationStore.addDeleted(this, s); refresh() }
                         .setNegativeButton(R.string.cancel, null)
                         .show()
                 }
@@ -408,7 +427,7 @@ class MainActivity : AppCompatActivity() {
     private fun showMainMenu() {
         val autoplay = StationStore.autoplay(this)
         val actions = listOf<Pair<String, () -> Unit>>(
-            getString(R.string.add_station) to { showEditDialog(null) },
+            getString(R.string.add_station) to { openCatalog() },
             getString(R.string.menu_paste) to { showPasteDialog() },
             getString(R.string.menu_import) to { importLauncher.launch(arrayOf("*/*")) },
             getString(R.string.menu_export) to { exportLauncher.launch("stations.m3u") },
@@ -420,7 +439,11 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.menu_clear) to {
                 AlertDialog.Builder(this)
                     .setMessage(R.string.confirm_clear)
-                    .setPositiveButton(R.string.delete) { _, _ -> stations.clear(); refresh() }
+                    .setPositiveButton(R.string.delete) { _, _ ->
+                        stations.forEach { StationStore.addDeleted(this, it) }
+                        stations.clear()
+                        refresh()
+                    }
                     .setNegativeButton(R.string.cancel, null)
                     .show()
                 Unit

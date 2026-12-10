@@ -25,7 +25,7 @@ object LogoLoader {
     private val main = Handler(Looper.getMainLooper())
 
     /** Показать логотип в [view]. [onResult] вызывается в главном потоке: true — логотип есть. */
-    fun load(view: ImageView, url: String, onResult: (Boolean) -> Unit = {}) {
+    fun load(view: ImageView, url: String, persist: Boolean = true, onResult: (Boolean) -> Unit = {}) {
         view.tag = url
         if (url.isBlank()) {
             view.setImageDrawable(null)
@@ -43,7 +43,7 @@ object LogoLoader {
         onResult(false)
         val ctx = view.context.applicationContext
         pool.execute {
-            val bmp = fetch(ctx, url)
+            val bmp = fetch(ctx, url, persist)
             main.post {
                 if (view.tag == url && bmp != null) {
                     show(view, bmp)
@@ -58,11 +58,12 @@ object LogoLoader {
         view.visibility = View.VISIBLE
     }
 
-    private fun cacheFile(ctx: Context, url: String) =
-        File(File(ctx.filesDir, "logos").apply { mkdirs() }, url.hashCode().toUInt().toString() + ".img")
+    /** persist = true — логотипы своих станций (хранятся всегда), false — каталог (временный кэш). */
+    private fun cacheFile(ctx: Context, url: String, persist: Boolean) =
+        File(File(if (persist) ctx.filesDir else ctx.cacheDir, "logos").apply { mkdirs() }, url.hashCode().toUInt().toString() + ".img")
 
-    private fun fetch(ctx: Context, url: String): Bitmap? {
-        val file = cacheFile(ctx, url)
+    private fun fetch(ctx: Context, url: String, persist: Boolean): Bitmap? {
+        val file = cacheFile(ctx, url, persist)
         if (!file.exists() || file.length() == 0L) {
             try {
                 val conn = URL(url).openConnection() as HttpURLConnection

@@ -53,4 +53,26 @@
     <string name="menu_about">О приложении</string>
     <string name="about_github">Страница на GitHub</string>
     <string name="about_text">Онлайн-радио для автомагнитолы.\n\nВерсия %1$s\nАвтор: dr.kubat\n\ngithub.com/dr-kubat/bydRadio</string>
+    <string name="back">Назад</string>
+    <string name="search_hint">Поиск станции по названию</string>
+    <string name="search_title">Поиск: %1$s</string>
+    <string name="cat_kg">Кыргызстан</string>
+    <string name="cat_kg_sub">проверенные станции</string>
+    <string name="cat_countries">По странам</string>
+    <string name="cat_countries_sub">Казахстан, Россия, Турция…</string>
+    <string name="cat_genres">По жанрам</string>
+    <string name="cat_genres_sub">Поп, рок, джаз, ретро…</string>
+    <string name="cat_top">Популярные в мире</string>
+    <string name="cat_top_sub">по голосам слушателей</string>
+    <string name="cat_deleted">Недавно удалённые</string>
+    <string name="cat_deleted_sub">вернуть станцию</string>
+    <string name="cat_manual">Вручную</string>
+    <string name="cat_manual_sub">по ссылке на поток</string>
+    <string name="sort_votes">Популярные</string>
+    <string name="sort_bitrate">Лучшее качество</string>
+    <string name="sort_name">А–Я</string>
+    <string name="catalog_error">Не удалось загрузить каталог. Проверьте интернет и попробуйте ещё раз.</string>
+    <string name="catalog_empty">Здесь пока пусто</string>
+    <string name="added_one">Добавлено: %1$s</string>
+    <string name="removed_one">Убрано: %1$s</string>
 </resources>

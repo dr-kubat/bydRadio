@@ -79,6 +79,62 @@ object StationStore {
         mutableListOf()
     }
 
+    // ---------------------------------------------------------------- каталог и «недавно удалённые»
+
+    private const val KEY_DELETED = "deleted"
+
+    /** Добавить станцию из каталога (если такой ссылки ещё нет). */
+    fun addStation(c: Context, name: String, url: String, logo: String) {
+        val list = load(c)
+        if (list.none { it.url == url }) {
+            list += Station(newId(), name, url, logo)
+            save(c, list)
+        }
+        removeDeleted(c, url)
+    }
+
+    /** Убрать станцию по ссылке; она попадёт в «Недавно удалённые». */
+    fun removeByUrl(c: Context, url: String) {
+        val list = load(c)
+        val s = list.find { it.url == url } ?: return
+        list.remove(s)
+        save(c, list)
+        addDeleted(c, s)
+    }
+
+    fun deleted(c: Context): MutableList<Station> {
+        val result = mutableListOf<Station>()
+        try {
+            val arr = JSONArray(prefs(c).getString(KEY_DELETED, "[]"))
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                result += Station(o.getString("id"), o.getString("name"), o.getString("url"), o.optString("logo", ""))
+            }
+        } catch (_: Exception) {
+        }
+        return result
+    }
+
+    private fun saveDeleted(c: Context, list: List<Station>) {
+        val arr = JSONArray()
+        list.take(40).forEach {
+            arr.put(JSONObject().put("id", it.id).put("name", it.name).put("url", it.url).put("logo", it.logo))
+        }
+        prefs(c).edit().putString(KEY_DELETED, arr.toString()).apply()
+    }
+
+    fun addDeleted(c: Context, s: Station) {
+        val list = deleted(c)
+        list.removeAll { it.url == s.url }
+        list.add(0, s)
+        saveDeleted(c, list)
+    }
+
+    fun removeDeleted(c: Context, url: String) {
+        val list = deleted(c)
+        if (list.removeAll { it.url == url }) saveDeleted(c, list)
+    }
+
     fun lastId(c: Context): String? = prefs(c).getString(KEY_LAST, null)
     fun setLastId(c: Context, id: String) = prefs(c).edit().putString(KEY_LAST, id).apply()
 
