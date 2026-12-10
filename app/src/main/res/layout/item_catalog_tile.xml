@@ -6,7 +6,7 @@
     android:layout_margin="6dp"
     android:clickable="true"
     android:focusable="true"
-    app:cardBackgroundColor="@color/tile"
+    app:cardBackgroundColor="?attr/crTile"
     app:cardCornerRadius="18dp"
     app:cardElevation="0dp"
     app:strokeWidth="0dp">
@@ -23,7 +23,7 @@
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:importantForAccessibility="no"
-            app:tint="@color/accent" />
+            app:tint="?attr/crAccent" />
 
         <TextView
             android:id="@+id/title"
@@ -32,7 +32,7 @@
             android:layout_marginTop="6dp"
             android:gravity="center"
             android:maxLines="1"
-            android:textColor="@color/text"
+            android:textColor="?attr/crText"
             android:textSize="20sp"
             android:textStyle="bold" />
 
@@ -43,7 +43,7 @@
             android:ellipsize="end"
             android:gravity="center"
             android:maxLines="1"
-            android:textColor="@color/text_dim"
+            android:textColor="?attr/crTextDim"
             android:textSize="14sp" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

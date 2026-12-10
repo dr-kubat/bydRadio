@@ -140,5 +140,5 @@ object RadioBrowser {
     )
 
     /** Страны, которые показываем первыми. */
-    val PINNED_COUNTRIES = listOf("KG", "KZ", "RU", "UZ", "TJ", "TR", "US", "DE", "GB")
+    val PINNED_COUNTRIES = listOf("KZ", "UZ", "RU")
 }

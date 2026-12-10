@@ -59,7 +59,7 @@
     <string name="cat_kg">Кыргызстан</string>
     <string name="cat_kg_sub">проверенные станции</string>
     <string name="cat_countries">По странам</string>
-    <string name="cat_countries_sub">Казахстан, Россия, Турция…</string>
+    <string name="cat_countries_sub">Казахстан, Узбекистан, Россия, части света</string>
     <string name="cat_genres">По жанрам</string>
     <string name="cat_genres_sub">Поп, рок, джаз, ретро…</string>
     <string name="cat_top">Популярные в мире</string>
@@ -75,4 +75,6 @@
     <string name="catalog_empty">Здесь пока пусто</string>
     <string name="added_one">Добавлено: %1$s</string>
     <string name="removed_one">Убрано: %1$s</string>
+    <string name="menu_theme">Цветовая тема</string>
+    <string name="countries_count">стран: %1$d</string>
 </resources>

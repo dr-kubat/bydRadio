@@ -6,10 +6,10 @@
     android:layout_margin="5dp"
     android:clickable="true"
     android:focusable="true"
-    app:cardBackgroundColor="@color/tile"
+    app:cardBackgroundColor="?attr/crTile"
     app:cardCornerRadius="18dp"
     app:cardElevation="0dp"
-    app:strokeColor="@color/accent"
+    app:strokeColor="?attr/crAccent"
     app:strokeWidth="0dp">
 
     <LinearLayout
@@ -38,7 +38,7 @@
             android:maxLines="2"
             android:paddingStart="6dp"
             android:paddingEnd="6dp"
-            android:textColor="@color/text"
+            android:textColor="?attr/crText"
             android:textSize="24sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -49,6 +49,6 @@
         android:layout_height="wrap_content"
         android:layout_gravity="top|start"
         android:layout_margin="8dp"
-        android:textColor="@color/text_dim"
+        android:textColor="?attr/crTextDim"
         android:textSize="15sp" />
 </com.google.android.material.card.MaterialCardView>

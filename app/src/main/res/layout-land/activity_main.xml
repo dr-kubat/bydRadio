@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="?attr/crBg"
     android:orientation="horizontal"
     android:padding="12dp">
 
@@ -44,7 +44,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_horizontal"
-            android:textColor="@color/text" />
+            android:textColor="?attr/crText" />
 
         <TextView
             android:id="@+id/stationName"
@@ -53,7 +53,7 @@
             android:layout_height="wrap_content"
             android:gravity="center_horizontal"
             android:maxLines="1"
-            android:textColor="@color/text_dim"
+            android:textColor="?attr/crTextDim"
             android:textSize="18sp" />
 
         <TextView
@@ -107,7 +107,7 @@
             android:layout_height="44dp"
             android:layout_marginTop="8dp"
             android:text="@string/settings"
-            android:textColor="@color/text"
+            android:textColor="?attr/crText"
             android:textSize="16sp"
             app:icon="@drawable/ic_settings"
             app:iconPadding="8dp"

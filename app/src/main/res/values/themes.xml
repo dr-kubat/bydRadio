@@ -1,21 +1,122 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- Цветовые темы. Выбор: Настройки → Цветовая тема -->
+
     <style name="Theme.CarRadio" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="colorPrimary">@color/accent</item>
-        <item name="colorOnPrimary">@color/black</item>
-        <item name="colorSecondary">@color/accent</item>
-        <item name="android:windowBackground">@color/bg</item>
-        <item name="android:statusBarColor">@color/bg</item>
-        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="crBg">#FF000000</item>
+        <item name="crTile">#FF1B232C</item>
+        <item name="crTileActive">#FF2E2500</item>
+        <item name="crButton">#FF222C36</item>
+        <item name="crAccent">#FFFFB300</item>
+        <item name="crOnAccent">#FF000000</item>
+        <item name="crText">#FFF2F2F2</item>
+        <item name="crTextDim">#FF8A97A3</item>
+        <item name="colorPrimary">#FFFFB300</item>
+        <item name="colorOnPrimary">#FF000000</item>
+        <item name="colorSecondary">#FFFFB300</item>
+        <item name="android:windowBackground">#FF000000</item>
+        <item name="android:statusBarColor">#FF000000</item>
+        <item name="android:navigationBarColor">#FF000000</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.CarRadio.Silver" parent="Theme.Material3.Light.NoActionBar">
+        <item name="crBg">#FFE4E7EA</item>
+        <item name="crTile">#FFF6F7F8</item>
+        <item name="crTileActive">#FFDCE3EA</item>
+        <item name="crButton">#FFC9D0D6</item>
+        <item name="crAccent">#FF5B6772</item>
+        <item name="crOnAccent">#FFFFFFFF</item>
+        <item name="crText">#FF1B2026</item>
+        <item name="crTextDim">#FF5F6A74</item>
+        <item name="colorPrimary">#FF5B6772</item>
+        <item name="colorOnPrimary">#FFFFFFFF</item>
+        <item name="colorSecondary">#FF5B6772</item>
+        <item name="android:windowBackground">#FFE4E7EA</item>
+        <item name="android:statusBarColor">#FFE4E7EA</item>
+        <item name="android:navigationBarColor">#FFE4E7EA</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="Theme.CarRadio.Green" parent="Theme.Material3.Light.NoActionBar">
+        <item name="crBg">#FFE8F3EA</item>
+        <item name="crTile">#FFF8FCF8</item>
+        <item name="crTileActive">#FFD3EDDA</item>
+        <item name="crButton">#FFC6E2CD</item>
+        <item name="crAccent">#FF2E9D5A</item>
+        <item name="crOnAccent">#FFFFFFFF</item>
+        <item name="crText">#FF15261B</item>
+        <item name="crTextDim">#FF587060</item>
+        <item name="colorPrimary">#FF2E9D5A</item>
+        <item name="colorOnPrimary">#FFFFFFFF</item>
+        <item name="colorSecondary">#FF2E9D5A</item>
+        <item name="android:windowBackground">#FFE8F3EA</item>
+        <item name="android:statusBarColor">#FFE8F3EA</item>
+        <item name="android:navigationBarColor">#FFE8F3EA</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="Theme.CarRadio.Atlantis" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="crBg">#FF0C171E</item>
+        <item name="crTile">#FF172833</item>
+        <item name="crTileActive">#FF1C3B4C</item>
+        <item name="crButton">#FF223644</item>
+        <item name="crAccent">#FF74AFCB</item>
+        <item name="crOnAccent">#FF06131A</item>
+        <item name="crText">#FFEAF2F6</item>
+        <item name="crTextDim">#FF8EA3B0</item>
+        <item name="colorPrimary">#FF74AFCB</item>
+        <item name="colorOnPrimary">#FF06131A</item>
+        <item name="colorSecondary">#FF74AFCB</item>
+        <item name="android:windowBackground">#FF0C171E</item>
+        <item name="android:statusBarColor">#FF0C171E</item>
+        <item name="android:navigationBarColor">#FF0C171E</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.CarRadio.Tahiti" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="crBg">#FF06111C</item>
+        <item name="crTile">#FF0F2236</item>
+        <item name="crTileActive">#FF123A60</item>
+        <item name="crButton">#FF16314D</item>
+        <item name="crAccent">#FF3F95DB</item>
+        <item name="crOnAccent">#FFFFFFFF</item>
+        <item name="crText">#FFEAF3FB</item>
+        <item name="crTextDim">#FF8AA2BA</item>
+        <item name="colorPrimary">#FF3F95DB</item>
+        <item name="colorOnPrimary">#FFFFFFFF</item>
+        <item name="colorSecondary">#FF3F95DB</item>
+        <item name="android:windowBackground">#FF06111C</item>
+        <item name="android:statusBarColor">#FF06111C</item>
+        <item name="android:navigationBarColor">#FF06111C</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.CarRadio.Aurora" parent="Theme.Material3.Light.NoActionBar">
+        <item name="crBg">#FFF2F3F1</item>
+        <item name="crTile">#FFFFFFFF</item>
+        <item name="crTileActive">#FFE6EEF2</item>
+        <item name="crButton">#FFDDE1E3</item>
+        <item name="crAccent">#FF1F2A30</item>
+        <item name="crOnAccent">#FFFFFFFF</item>
+        <item name="crText">#FF14191C</item>
+        <item name="crTextDim">#FF6A747A</item>
+        <item name="colorPrimary">#FF1F2A30</item>
+        <item name="colorOnPrimary">#FFFFFFFF</item>
+        <item name="colorSecondary">#FF1F2A30</item>
+        <item name="android:windowBackground">#FFF2F3F1</item>
+        <item name="android:statusBarColor">#FFF2F3F1</item>
+        <item name="android:navigationBarColor">#FFF2F3F1</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 
     <style name="BigButton" parent="Widget.Material3.Button">
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="android:padding">0dp</item>
-        <item name="backgroundTint">@color/button</item>
-        <item name="iconTint">@color/text</item>
+        <item name="backgroundTint">?attr/crButton</item>
+        <item name="iconTint">?attr/crText</item>
         <item name="iconSize">32dp</item>
         <item name="iconPadding">0dp</item>
         <item name="iconGravity">textStart</item>
@@ -23,8 +124,8 @@
     </style>
 
     <style name="BigButton.Play">
-        <item name="backgroundTint">@color/accent</item>
-        <item name="iconTint">@color/black</item>
+        <item name="backgroundTint">?attr/crAccent</item>
+        <item name="iconTint">?attr/crOnAccent</item>
         <item name="iconSize">40dp</item>
     </style>
 
@@ -36,13 +137,13 @@
     <style name="SortButton" parent="Widget.Material3.Button">
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
-        <item name="backgroundTint">@color/button</item>
+        <item name="backgroundTint">?attr/crButton</item>
         <item name="android:textSize">17sp</item>
         <item name="cornerRadius">16dp</item>
     </style>
 
     <style name="StationNameText">
-        <item name="android:textColor">@color/text</item>
+        <item name="android:textColor">?attr/crText</item>
         <item name="android:textSize">32sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:maxLines">2</item>
@@ -50,7 +151,7 @@
     </style>
 
     <style name="TrackText">
-        <item name="android:textColor">@color/text_dim</item>
+        <item name="android:textColor">?attr/crTextDim</item>
         <item name="android:textSize">22sp</item>
         <item name="android:singleLine">true</item>
         <item name="android:ellipsize">marquee</item>
@@ -59,7 +160,7 @@
     </style>
 
     <style name="StatusText">
-        <item name="android:textColor">@color/accent</item>
+        <item name="android:textColor">?attr/crAccent</item>
         <item name="android:textSize">18sp</item>
         <item name="android:layout_marginTop">4dp</item>
     </style>
@@ -68,7 +169,7 @@
     <style name="LogoFallbackText">
         <item name="android:gravity">center</item>
         <item name="android:padding">12dp</item>
-        <item name="android:textColor">@color/accent</item>
+        <item name="android:textColor">?attr/crAccent</item>
         <item name="android:textSize">40sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:maxLines">3</item>
@@ -82,7 +183,7 @@
         <item name="android:gravity">center</item>
         <item name="android:padding">24dp</item>
         <item name="android:text">@string/empty_hint</item>
-        <item name="android:textColor">@color/text_dim</item>
+        <item name="android:textColor">?attr/crTextDim</item>
         <item name="android:textSize">22sp</item>
     </style>
 </resources>

@@ -38,6 +38,7 @@ class CatalogActivity : AppCompatActivity() {
     private sealed class Screen(val title: String) {
         class Home(t: String) : Screen(t)
         class Countries(t: String) : Screen(t)
+        class Continent(t: String, val countries: List<RadioBrowser.Country>) : Screen(t)
         class Genres(t: String) : Screen(t)
         class Stations(t: String, val loader: () -> List<CatalogStation>) : Screen(t)
     }
@@ -67,6 +68,7 @@ class CatalogActivity : AppCompatActivity() {
     private val adapter = CatalogAdapter()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        Themes.apply(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_catalog)
         list = findViewById(R.id.list)
@@ -138,6 +140,7 @@ class CatalogActivity : AppCompatActivity() {
                 Item.Row(ru, "") { push(Screen.Stations(ru) { RadioBrowser.search(tag = tag) }) }
             })
             is Screen.Countries -> load({ countryItems() }) { showItems(it) }
+            is Screen.Continent -> showItems(s.countries.sortedBy { it.name }.map { countryRow(it) })
             is Screen.Stations -> load({ s.loader() }) {
                 loaded = it
                 showStations()
@@ -169,15 +172,21 @@ class CatalogActivity : AppCompatActivity() {
         }
     )
 
+    /** Сверху Казахстан, Узбекистан, Россия; ниже — части света, внутри страны по алфавиту. */
     private fun countryItems(): List<Item> {
         val all = RadioBrowser.countries()
         val pinned = RadioBrowser.PINNED_COUNTRIES.mapNotNull { code -> all.find { it.code == code } }
-        val rest = all.filter { it.code !in RadioBrowser.PINNED_COUNTRIES }.sortedBy { it.name }
-        return (pinned + rest).map { c ->
-            Item.Row(c.name, c.count.toString()) {
-                push(Screen.Stations(c.name) { RadioBrowser.search(country = c.code, limit = 200) })
-            }
+        val rest = all.filter { it.code !in RadioBrowser.PINNED_COUNTRIES }
+        val groups = Continents.ORDER.mapNotNull { (key, name) ->
+            val cs = rest.filter { Continents.of(it.code) == key }
+            if (cs.isEmpty()) null
+            else Item.Row(name, getString(R.string.countries_count, cs.size)) { push(Screen.Continent(name, cs)) }
         }
+        return pinned.map { countryRow(it) } + groups
+    }
+
+    private fun countryRow(c: RadioBrowser.Country): Item = Item.Row(c.name, c.count.toString()) {
+        push(Screen.Stations(c.name) { RadioBrowser.search(country = c.code, limit = 200) })
     }
 
     private fun doSearch() {
@@ -219,8 +228,8 @@ class CatalogActivity : AppCompatActivity() {
     private fun showStations() {
         listOf(sortVotes to Sort.VOTES, sortBitrate to Sort.BITRATE, sortName to Sort.NAME).forEach { (b, v) ->
             val on = v == sort
-            b.backgroundTintList = ContextCompat.getColorStateList(this, if (on) R.color.accent else R.color.button)
-            b.setTextColor(ContextCompat.getColor(this, if (on) R.color.black else R.color.text))
+            b.backgroundTintList = this.attrColors(if (on) R.attr.crAccent else R.attr.crButton)
+            b.setTextColor(this.attrColor(if (on) R.attr.crOnAccent else R.attr.crText))
         }
         val sorted = when (sort) {
             Sort.VOTES -> loaded.sortedByDescending { it.votes }
@@ -322,8 +331,8 @@ class CatalogActivity : AppCompatActivity() {
                     val added = st.url in addedUrls
                     val btn = v.findViewById<MaterialButton>(R.id.toggle)
                     btn.setIconResource(if (added) R.drawable.ic_check else R.drawable.ic_add)
-                    btn.backgroundTintList = ContextCompat.getColorStateList(this@CatalogActivity, if (added) R.color.tile_active else R.color.button)
-                    btn.iconTint = ContextCompat.getColorStateList(this@CatalogActivity, if (added) R.color.accent else R.color.text)
+                    btn.backgroundTintList = this@CatalogActivity.attrColors(if (added) R.attr.crTileActive else R.attr.crButton)
+                    btn.iconTint = this@CatalogActivity.attrColors(if (added) R.attr.crAccent else R.attr.crText)
                     btn.setOnClickListener { toggle(st) }
                     v.setOnClickListener { toggle(st) }
                 }

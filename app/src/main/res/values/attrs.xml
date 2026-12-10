@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Цвета, которые меняются вместе с цветовой темой -->
+    <attr name="crBg" format="color" />
+    <attr name="crTile" format="color" />
+    <attr name="crTileActive" format="color" />
+    <attr name="crButton" format="color" />
+    <attr name="crAccent" format="color" />
+    <attr name="crOnAccent" format="color" />
+    <attr name="crText" format="color" />
+    <attr name="crTextDim" format="color" />
+</resources>

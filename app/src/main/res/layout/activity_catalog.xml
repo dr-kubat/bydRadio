@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="?attr/crBg"
     android:orientation="vertical"
     android:padding="12dp">
 
@@ -29,7 +29,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/text"
+            android:textColor="?attr/crText"
             android:textSize="24sp"
             android:textStyle="bold" />
 
@@ -42,7 +42,7 @@
             android:background="@drawable/bg_field"
             android:drawableStart="@drawable/ic_search"
             android:drawablePadding="10dp"
-            android:drawableTint="@color/text_dim"
+            android:drawableTint="?attr/crTextDim"
             android:hint="@string/search_hint"
             android:imeOptions="actionSearch"
             android:importantForAutofill="no"
@@ -50,8 +50,8 @@
             android:paddingStart="14dp"
             android:paddingEnd="14dp"
             android:singleLine="true"
-            android:textColor="@color/text"
-            android:textColorHint="@color/text_dim"
+            android:textColor="?attr/crText"
+            android:textColorHint="?attr/crTextDim"
             android:textSize="18sp" />
     </LinearLayout>
 
@@ -108,7 +108,7 @@
             android:layout_width="72dp"
             android:layout_height="72dp"
             android:layout_gravity="center"
-            android:indeterminateTint="@color/accent"
+            android:indeterminateTint="?attr/crAccent"
             android:visibility="gone" />
 
         <TextView
@@ -118,7 +118,7 @@
             android:layout_gravity="center"
             android:gravity="center"
             android:padding="24dp"
-            android:textColor="@color/text_dim"
+            android:textColor="?attr/crTextDim"
             android:textSize="20sp"
             android:visibility="gone" />
     </FrameLayout>

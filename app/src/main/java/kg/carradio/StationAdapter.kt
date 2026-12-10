@@ -62,9 +62,9 @@ class StationAdapter(
             h.name.text = ctx.getString(R.string.add_tile)
             h.name.maxLines = 2
             h.name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-            h.name.setTextColor(ContextCompat.getColor(ctx, R.color.accent))
-            h.card.setCardBackgroundColor(ContextCompat.getColor(ctx, R.color.bg))
-            h.card.strokeColor = ContextCompat.getColor(ctx, R.color.button)
+            h.name.setTextColor(ctx.attrColor(R.attr.crAccent))
+            h.card.setCardBackgroundColor(ctx.attrColor(R.attr.crBg))
+            h.card.strokeColor = ctx.attrColor(R.attr.crButton)
             h.card.strokeWidth = (2 * dp).toInt()
             h.card.setOnClickListener { onAdd() }
             h.card.setOnLongClickListener(null)
@@ -81,11 +81,11 @@ class StationAdapter(
         }
         h.number.text = (position + 1).toString()
         h.card.setCardBackgroundColor(
-            ContextCompat.getColor(ctx, if (current) R.color.tile_active else R.color.tile)
+            ctx.attrColor(if (current) R.attr.crTileActive else R.attr.crTile)
         )
-        h.card.strokeColor = ContextCompat.getColor(ctx, R.color.accent)
+        h.card.strokeColor = ctx.attrColor(R.attr.crAccent)
         h.card.strokeWidth = if (current) (4 * dp).toInt() else 0
-        h.name.setTextColor(ContextCompat.getColor(ctx, if (current) R.color.accent else R.color.text))
+        h.name.setTextColor(ctx.attrColor(if (current) R.attr.crAccent else R.attr.crText))
         h.card.setOnClickListener { onClick(s) }
         h.card.setOnLongClickListener { onLongClick(s); true }
     }

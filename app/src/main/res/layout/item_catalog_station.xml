@@ -6,7 +6,7 @@
     android:layout_margin="5dp"
     android:clickable="true"
     android:focusable="true"
-    app:cardBackgroundColor="@color/tile"
+    app:cardBackgroundColor="?attr/crTile"
     app:cardCornerRadius="14dp"
     app:cardElevation="0dp"
     app:strokeWidth="0dp">
@@ -27,9 +27,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:background="@drawable/bg_field"
-                android:backgroundTint="@color/button"
+                android:backgroundTint="?attr/crButton"
                 android:gravity="center"
-                android:textColor="@color/accent"
+                android:textColor="?attr/crAccent"
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
@@ -55,7 +55,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="@color/text"
+                android:textColor="?attr/crText"
                 android:textSize="19sp"
                 android:textStyle="bold" />
 
@@ -65,7 +65,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="@color/text_dim"
+                android:textColor="?attr/crTextDim"
                 android:textSize="14sp" />
         </LinearLayout>
 

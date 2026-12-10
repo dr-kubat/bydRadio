@@ -72,6 +72,7 @@ class MainActivity : AppCompatActivity() {
     // ---------------------------------------------------------------- lifecycle
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        Themes.apply(this)
         super.onCreate(savedInstanceState)
         stations = StationStore.load(this)
         adapter = StationAdapter(
@@ -435,6 +436,7 @@ class MainActivity : AppCompatActivity() {
                 StationStore.setAutoplay(this, !autoplay)
                 toast(getString(if (!autoplay) R.string.menu_autoplay_on else R.string.menu_autoplay_off))
             },
+            getString(R.string.menu_theme) to { showThemePicker() },
             getString(R.string.menu_update, BuildConfig.VERSION_NAME) to { checkForUpdate(silent = false) },
             getString(R.string.menu_clear) to {
                 AlertDialog.Builder(this)
@@ -453,6 +455,20 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setTitle(R.string.settings)
             .setItems(actions.map { it.first }.toTypedArray()) { _, which -> actions[which].second() }
+            .show()
+    }
+
+    private fun showThemePicker() {
+        val current = Themes.ALL.indexOfFirst { it.key == Themes.currentKey(this) }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.menu_theme)
+            .setSingleChoiceItems(Themes.ALL.map { it.title }.toTypedArray(), current) { d, which ->
+                d.dismiss()
+                if (which != current) {
+                    Themes.setKey(this, Themes.ALL[which].key)
+                    recreate() // музыка не прерывается: она играет в фоновом сервисе
+                }
+            }
             .show()
     }
 
