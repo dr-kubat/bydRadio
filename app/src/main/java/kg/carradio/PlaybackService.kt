@@ -21,6 +21,8 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Proxy
 
 /**
  * Фоновое воспроизведение. Через MediaSession работают кнопки на руле,
@@ -137,13 +139,29 @@ class DashboardPlayer(player: Player) : ForwardingPlayer(player) {
     override fun getMediaMetadata(): MediaMetadata = transform(super.getMediaMetadata())
 
     override fun addListener(listener: Player.Listener) {
-        val w = object : Player.Listener by listener {
-            override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
-                listener.onMediaMetadataChanged(transform(mediaMetadata))
+        // Пересылаем ВСЕ события как есть, подменяем только метаданные.
+        // Через Proxy, чтобы не потерять ни одно событие интерфейса.
+        val proxy = Proxy.newProxyInstance(
+            Player.Listener::class.java.classLoader,
+            arrayOf(Player.Listener::class.java)
+        ) { self, method, args ->
+            when (method.name) {
+                "equals" -> self === args?.getOrNull(0)
+                "hashCode" -> System.identityHashCode(self)
+                "toString" -> "DashboardListener"
+                "onMediaMetadataChanged" -> {
+                    listener.onMediaMetadataChanged(transform(args!![0] as MediaMetadata))
+                    null
+                }
+                else -> try {
+                    method.invoke(listener, *(args ?: emptyArray()))
+                } catch (e: InvocationTargetException) {
+                    throw e.targetException
+                }
             }
-        }
-        wrapped[listener] = w
-        super.addListener(w)
+        } as Player.Listener
+        wrapped[listener] = proxy
+        super.addListener(proxy)
     }
 
     override fun removeListener(listener: Player.Listener) {
