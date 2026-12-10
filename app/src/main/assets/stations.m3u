@@ -30,7 +30,7 @@ https://channels.fonotron.ru:8000/Chan_9_192.mp3
 http://source.hostingradio.ru:8010/orpheus_cwb192
 #EXTINF:-1 tvg-logo="https://potok.fm/storage/stations/maral-fm.jpg",Марал FM
 https://cast.avtoradio.kg/0/maral
-#EXTINF:-1,Tumar FM
+#EXTINF:-1 tvg-logo="https://radio.tumar.fm:8080/media/widgets/logo_CvUpOK7.png",Tumar FM
 https://radio.tumar.fm:8005/stream
 #EXTINF:-1 tvg-logo="https://utrk.kg/img/radio/min.jpg",Миң Кыял FM
 https://liveradio.utrk.kg/1000kiyal
@@ -40,13 +40,13 @@ https://liveradio.utrk.kg/kyrgyzradio
 https://liveradio.utrk.kg/1radio
 #EXTINF:-1 tvg-logo="https://avtoradio.kg/wp-content/uploads/2023/11/avtoradio-logo-1-1.png",Авторадио Кыргызстан
 https://cast.avtoradio.kg/0/avtoradio
-#EXTINF:-1,Record Кыргызстан
+#EXTINF:-1 tvg-logo="https://radio.record.kg/assets/images/logo.png",Record Кыргызстан
 https://cast.avtoradio.kg/0/record
-#EXTINF:-1,Golden Hit
+#EXTINF:-1 tvg-logo="https://cdn.onlineradiobox.com/img/l/3/43333.v1.png",Golden Hit
 https://cast.avtoradio.kg/0/goldenhit
-#EXTINF:-1,Искатель
+#EXTINF:-1 tvg-logo="https://radioiskatel.ru/wp-content/uploads/2020/06/Logo-HD-white.png",Искатель
 https://cast.avtoradio.kg/0/iskatel
-#EXTINF:-1,Бегимай
+#EXTINF:-1 tvg-logo="https://begimai.kg/wp-content/uploads/2024/05/BGFM-370x370.jpg",Бегимай
 https://cast.avtoradio.kg/0/begimai
 #EXTINF:-1 tvg-logo="https://potok.fm/storage/stations/r-sputnik-kyirgyizstan.webp",Sputnik Кыргызстан
 http://icecast-ruvr.cdnvideo.ru/rian.voicekgz

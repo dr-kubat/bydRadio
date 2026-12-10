@@ -213,15 +213,24 @@ class MainActivity : AppCompatActivity() {
         rv.clipChildren = false
         rv.overScrollMode = View.OVER_SCROLL_NEVER
         (logoPager.parent as? ViewGroup)?.clipChildren = false
+        // Карусель «по кругу»: играющая станция крупно спереди; при листании предыдущая уходит
+        // в сторону назад, становится меньше и бледнее и исчезает, а следующая выплывает сзади.
+        // В покое видна только играющая станция.
+        val dens = resources.displayMetrics.density
         logoPager.setPageTransformer { page, pos ->
             val a = kotlin.math.abs(pos).coerceAtMost(1f)
-            page.scaleX = 1f - 0.3f * a
-            page.scaleY = 1f - 0.3f * a
-            page.alpha = 1f - 0.55f * a
+            val ease = 1f - (1f - a) * (1f - a) // быстрее уменьшаем в начале движения
+            page.cameraDistance = 12000f * dens
+            page.scaleX = 1f - 0.45f * ease
+            page.scaleY = 1f - 0.45f * ease
+            page.alpha = (1f - a) * (1f - a)
+            page.rotationY = -pos.coerceIn(-1f, 1f) * 35f
+            page.translationX = -pos.coerceIn(-1f, 1f) * page.width * 0.40f
+            page.translationZ = (1f - a) * 8f * dens
         }
-        // Центральный логотип занимает середину, соседние выглядывают по краям
+        // Небольшие поля по бокам: соседние станции появляются при листании
         logoPager.addOnLayoutChangeListener { _, l, _, r, _, _, _, _, _ ->
-            val pad = ((r - l) * 0.24f).toInt()
+            val pad = ((r - l) * 0.12f).toInt()
             if (rv.paddingLeft != pad) rv.setPadding(pad, 0, pad, 0)
         }
         logoPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
