@@ -1,4 +1,30 @@
 #EXTM3U
-# Станции, которые появятся при первом запуске.
-# Формат: строка #EXTINF:-1,Название, затем строка с адресом потока.
-# Сюда будут добавлены адреса, извлечённые из вашего APK.
+# Станции, которые появятся при первом запуске (из приложения radioplayer.kg).
+#EXTINF:-1,Европа Плюс Кыргызстан
+https://cdn.radioplayer.kg:8443/europa64
+#EXTINF:-1,Кыргызстан Обондору
+https://cdn.radioplayer.kg:8443/obondoru64
+#EXTINF:-1,Ретро FM Кыргызстан
+https://cdn.radioplayer.kg:8443/retro64
+#EXTINF:-1,Сүйүнчү FM
+https://cdn.radioplayer.kg:8443/suiunchu64
+#EXTINF:-1,Хит FM Бишкек
+https://cdn.radioplayer.kg:8443/hitfm64
+#EXTINF:-1,Aura FM
+https://cdn.radioplayer.kg:8443/new64
+#EXTINF:-1,Обондору GOLD
+https://player.europa.kg:1075/stream
+#EXTINF:-1,Обондору FOLK
+https://player.europa.kg:1105/stream
+#EXTINF:-1,Обондору Lite
+https://player.europa.kg:1055/stream
+#EXTINF:-1,Сүйүнчү FM DANCE
+https://player.europa.kg:1095/stream
+#EXTINF:-1,Орфей. Кроссовер
+https://channels.fonotron.ru:8000/Chan_6_192.mp3
+#EXTINF:-1,Орфей. Джаз
+https://channels.fonotron.ru:8000/Chan_12_192.mp3
+#EXTINF:-1,Орфей. Киномузыка
+https://channels.fonotron.ru:8000/Chan_9_192.mp3
+#EXTINF:-1,Орфей. Без границ
+http://source.hostingradio.ru:8010/orpheus_cwb192

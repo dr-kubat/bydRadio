@@ -21,13 +21,30 @@ object StationStore {
 
     fun newId(): String = UUID.randomUUID().toString()
 
+    /** Увеличивать при изменении assets/stations.m3u — новые станции добавятся и при обновлении. */
+    private const val DEFAULTS_VERSION = 2
+    private const val KEY_DEFAULTS_VER = "defaults_ver"
+
     fun load(c: Context): MutableList<Station> {
         val p = prefs(c)
         if (!p.contains(KEY_STATIONS)) {
             val defaults = loadDefaults(c)
             save(c, defaults)
+            p.edit().putInt(KEY_DEFAULTS_VER, DEFAULTS_VERSION).apply()
             return defaults
         }
+        val result = readSaved(c)
+        if (p.getInt(KEY_DEFAULTS_VER, 1) < DEFAULTS_VERSION) {
+            val urls = result.map { it.url }.toMutableSet()
+            loadDefaults(c).forEach { if (urls.add(it.url)) result += it }
+            save(c, result)
+            p.edit().putInt(KEY_DEFAULTS_VER, DEFAULTS_VERSION).apply()
+        }
+        return result
+    }
+
+    private fun readSaved(c: Context): MutableList<Station> {
+        val p = prefs(c)
         val result = mutableListOf<Station>()
         try {
             val arr = JSONArray(p.getString(KEY_STATIONS, "[]"))
