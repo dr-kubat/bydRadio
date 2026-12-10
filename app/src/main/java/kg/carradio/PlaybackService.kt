@@ -143,6 +143,11 @@ class DashboardPlayer(player: Player) : ForwardingPlayer(player) {
 
     override fun getMediaMetadata(): MediaMetadata = transform(super.getMediaMetadata())
 
+    // Кнопки руля / Bluetooth «назад» и «вперёд» всегда переключают станцию
+    // (по умолчанию «назад» сначала перематывает текущий трек в начало)
+    override fun seekToPrevious() = seekToPreviousMediaItem()
+    override fun seekToNext() = seekToNextMediaItem()
+
     override fun addListener(listener: Player.Listener) {
         // Пересылаем ВСЕ события как есть, подменяем только метаданные.
         // Через Proxy, чтобы не потерять ни одно событие интерфейса.
