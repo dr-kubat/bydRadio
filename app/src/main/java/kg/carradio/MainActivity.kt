@@ -158,7 +158,7 @@ class MainActivity : AppCompatActivity() {
         // Название песни из потока (ICY-метаданные), если станция его передаёт
         val md = c?.mediaMetadata
         val live = listOfNotNull(md?.artist?.toString(), md?.title?.toString())
-            .filter { it.isNotBlank() && it != station?.name }
+            .filter { it.isNotBlank() && it != station?.name && it != DashboardPlayer.LIVE }
             .joinToString(" — ")
         trackTitle.text = live
 
@@ -186,8 +186,9 @@ class MainActivity : AppCompatActivity() {
             .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(Uri.parse(s.url)).build())
             .setMediaMetadata(
                 MediaMetadata.Builder()
-                    .setTitle(s.name)
-                    .setDisplayTitle(s.name)
+                    // Название станции — НЕ в title: плеер ставит title из описания
+                    // поверх названия песни из эфира, и песня бы затиралась
+                    .setAlbumTitle(s.name)
                     .setArtworkUri(if (s.logo.isNotBlank()) Uri.parse(s.logo) else null)
                     .setIsPlayable(true)
                     .setIsBrowsable(false)

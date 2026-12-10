@@ -170,30 +170,35 @@ class DashboardPlayer(player: Player) : ForwardingPlayer(player) {
 
     private fun transform(m: MediaMetadata): MediaMetadata {
         val item = currentMediaItem?.mediaMetadata
-        val station = item?.title?.toString().orEmpty()
+        val station = (item?.albumTitle ?: item?.title)?.toString().orEmpty()
         val raw = m.title?.toString()?.trim().orEmpty()
         var artist = m.artist?.toString()?.trim().orEmpty()
         var title = raw
 
-        if (raw.isEmpty() || raw == station) {
-            // Название песни станция не передаёт — показываем станцию
+        if (raw.isEmpty() || raw == station || raw == "-") {
+            // Станция не передаёт название песни — показываем станцию
             title = station
-            artist = ""
-        } else if (artist.isEmpty()) {
+            artist = LIVE
+        } else if (artist.isEmpty() || artist == station) {
             val sep = listOf(" - ", " – ", " — ").map { raw.indexOf(it) }.filter { it > 0 }.minOrNull()
             if (sep != null) {
                 artist = raw.substring(0, sep).trim()
                 title = raw.substring(sep + 3).trim()
+            } else {
+                artist = station
             }
         }
-        if (artist.isEmpty() && title != station) artist = station
 
         return m.buildUpon()
             .setTitle(title)
             .setDisplayTitle(title)
-            .setArtist(artist.ifEmpty { null })
-            .setAlbumTitle(station.ifEmpty { null })
+            .setArtist(artist)
+            .setAlbumTitle(station)
             .setArtworkUri(m.artworkUri ?: item?.artworkUri)
             .build()
+    }
+
+    companion object {
+        const val LIVE = "Прямой эфир"
     }
 }
