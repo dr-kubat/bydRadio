@@ -50,6 +50,17 @@
     <string name="update_downloading_nosize">Скачиваю обновление…</string>
     <string name="add_tile">+ Добавить станцию</string>
     <string name="settings">Настройки</string>
+    <string name="filter_hint">Найти в этом списке (Enter — искать по всей базе)</string>
+    <string name="menu_quality">Качество потока</string>
+    <string name="quality_current">Качество потока (%1$d кбит/с)</string>
+    <string name="quality_title">%1$s: качество потока</string>
+    <string name="quality_single">У этой станции один поток</string>
+    <string name="quality_kbps">%1$d кбит/с</string>
+    <string name="quality_hint">Меньше — экономит трафик, больше — лучше звук</string>
+    <string name="menu_covers_on">Обложки треков из интернета: ВКЛ</string>
+    <string name="menu_covers_off">Обложки треков из интернета: ВЫКЛ</string>
+    <string name="covers_warning">Приложение будет искать обложку альбома для играющего трека в интернете (каталог iTunes) и показывать её вместо логотипа станции, в том числе на приборной панели.\n\nЭто использует мобильный интернет: примерно 20–50 КБ на каждый новый трек. Если обложка не найдена, остаётся логотип станции.\n\nВключить?</string>
+    <string name="covers_enable">Включить</string>
     <string name="menu_terms">Лицензионное соглашение</string>
     <string name="terms_accept">Принимаю</string>
     <string name="terms_decline">Не принимаю</string>

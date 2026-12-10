@@ -92,7 +92,7 @@ class PlaybackService : MediaSessionService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        session = MediaSession.Builder(this, DashboardPlayer(player))
+        session = MediaSession.Builder(this, DashboardPlayer(player) { StationStore.covers(this) })
             .setSessionActivity(openApp)
             .setCallback(object : MediaSession.Callback {
                 // Контроллер передаёт адрес потока в requestMetadata — восстанавливаем URI
@@ -137,9 +137,15 @@ class PlaybackService : MediaSessionService() {
  * и всегда держит название станции и логотип в метаданных.
  */
 @OptIn(UnstableApi::class)
-class DashboardPlayer(player: Player) : ForwardingPlayer(player) {
+class DashboardPlayer(player: Player, private val coversEnabled: () -> Boolean) : ForwardingPlayer(player) {
 
     private val wrapped = HashMap<Player.Listener, Player.Listener>()
+
+    /** Обложка найдена: заново отдаём метаданные слушателям (шторка, приборная панель, экран). */
+    private fun refreshMetadata() {
+        val md = mediaMetadata
+        wrapped.keys.toList().forEach { it.onMediaMetadataChanged(md) }
+    }
 
     override fun getMediaMetadata(): MediaMetadata = transform(super.getMediaMetadata())
 
@@ -199,12 +205,23 @@ class DashboardPlayer(player: Player) : ForwardingPlayer(player) {
             }
         }
 
+        var art = m.artworkUri ?: item?.artworkUri
+        if (artist != LIVE && title != station && title.isNotBlank() && coversEnabled()) {
+            val key = CoverFinder.key(artist, title)
+            val found = CoverFinder.cached(key)
+            if (found != null) {
+                art = Uri.parse(found)
+            } else {
+                CoverFinder.request(artist, title) { refreshMetadata() }
+            }
+        }
+
         return m.buildUpon()
             .setTitle(title)
             .setDisplayTitle(title)
             .setArtist(artist)
             .setAlbumTitle(station)
-            .setArtworkUri(m.artworkUri ?: item?.artworkUri)
+            .setArtworkUri(art)
             .build()
     }
 

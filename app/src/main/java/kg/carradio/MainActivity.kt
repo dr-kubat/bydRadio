@@ -47,6 +47,7 @@ class MainActivity : AppCompatActivity() {
     // Сетки, «+» и «⋮» нет в вертикальном режиме — поэтому они могут быть null
     private var grid: RecyclerView? = null
     private lateinit var logoFallback: TextView
+    private lateinit var bitrateBadge: TextView
     private lateinit var stationName: TextView
     private lateinit var stationLogo: ImageView
     private lateinit var trackTitle: TextView
@@ -151,6 +152,11 @@ class MainActivity : AppCompatActivity() {
         stationName = findViewById(R.id.stationName)
         stationLogo = findViewById(R.id.stationLogo)
         logoFallback = findViewById(R.id.logoFallback)
+        bitrateBadge = findViewById(R.id.bitrateBadge)
+        bitrateBadge.setOnClickListener {
+            val id = controller?.currentMediaItem?.mediaId
+            stations.find { it.id == id }?.let { showQualityPicker(it) }
+        }
         trackTitle = findViewById(R.id.trackTitle)
         statusText = findViewById(R.id.statusText)
         btnPlay = findViewById(R.id.btnPlay)
@@ -194,9 +200,20 @@ class MainActivity : AppCompatActivity() {
         stationName.text = station?.name ?: getString(R.string.no_station)
         val logo = station?.logo ?: ""
         logoFallback.text = station?.name ?: ""
-        if (stationLogo.tag != logo) {
+        // Обложка трека (если включена в настройках) вместо логотипа станции
+        val cover = if (StationStore.covers(this)) {
+            controller?.mediaMetadata?.artworkUri?.toString()?.takeIf { it.isNotBlank() && it != logo }
+        } else null
+        val shown = cover ?: logo
+        if (station != null && station.bitrate > 0) {
+            bitrateBadge.text = getString(R.string.quality_kbps, station.bitrate)
+            bitrateBadge.visibility = View.VISIBLE
+        } else {
+            bitrateBadge.visibility = View.GONE
+        }
+        if (stationLogo.tag != shown) {
             logoFallback.visibility = View.VISIBLE
-            LogoLoader.load(stationLogo, logo) { has ->
+            LogoLoader.load(stationLogo, shown, persist = cover == null) { has ->
                 logoFallback.visibility = if (has) View.GONE else View.VISIBLE
             }
         }
@@ -396,6 +413,7 @@ class MainActivity : AppCompatActivity() {
                             station.name = finalName
                             station.url = resolved
                             station.logo = logo
+                            if (station.streams.none { it.url == resolved }) station.streams.clear()
                         }
                         refresh()
                     }
@@ -405,8 +423,32 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    /** Выбор потока станции по битрейту (если у станции их несколько). */
+    private fun showQualityPicker(s: Station) {
+        val opts = s.streams.sortedByDescending { it.bitrate }
+        if (opts.size < 2) {
+            toast(getString(R.string.quality_single))
+            return
+        }
+        val labels = opts.map {
+            if (it.bitrate > 0) getString(R.string.quality_kbps, it.bitrate) else Playlists.hostName(it.url)
+        }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.quality_title, s.name))
+            .setSingleChoiceItems(labels, opts.indexOfFirst { it.url == s.url }) { d, which ->
+                d.dismiss()
+                if (opts[which].url != s.url) {
+                    s.url = opts[which].url
+                    refresh() // если станция играла — воспроизведение продолжится на новом потоке
+                }
+            }
+            .show()
+    }
+
     private fun showStationMenu(s: Station) {
+        val quality = if (s.bitrate > 0) getString(R.string.quality_current, s.bitrate) else getString(R.string.menu_quality)
         val options = arrayOf(
+            quality,
             getString(R.string.edit),
             getString(R.string.move_up),
             getString(R.string.move_down),
@@ -417,10 +459,11 @@ class MainActivity : AppCompatActivity() {
             .setItems(options) { _, which ->
                 val i = stations.indexOf(s)
                 when (which) {
-                    0 -> showEditDialog(s)
-                    1 -> if (i > 0) { stations.add(i - 1, stations.removeAt(i)); refresh() }
-                    2 -> if (i in 0 until stations.size - 1) { stations.add(i + 1, stations.removeAt(i)); refresh() }
-                    3 -> AlertDialog.Builder(this)
+                    0 -> showQualityPicker(s)
+                    1 -> showEditDialog(s)
+                    2 -> if (i > 0) { stations.add(i - 1, stations.removeAt(i)); refresh() }
+                    3 -> if (i in 0 until stations.size - 1) { stations.add(i + 1, stations.removeAt(i)); refresh() }
+                    4 -> AlertDialog.Builder(this)
                         .setMessage(getString(R.string.confirm_delete, s.name))
                         .setPositiveButton(R.string.delete) { _, _ -> stations.remove(s); StationStore.addDeleted(this, s); refresh() }
                         .setNegativeButton(R.string.cancel, null)
@@ -433,6 +476,7 @@ class MainActivity : AppCompatActivity() {
     /** Меню «Настройки». */
     private fun showMainMenu() {
         val autoplay = StationStore.autoplay(this)
+        val covers = StationStore.covers(this)
         val actions = listOf<Pair<String, () -> Unit>>(
             getString(R.string.add_station) to { openCatalog() },
             getString(R.string.menu_paste) to { showPasteDialog() },
@@ -441,6 +485,22 @@ class MainActivity : AppCompatActivity() {
             getString(if (autoplay) R.string.menu_autoplay_on else R.string.menu_autoplay_off) to {
                 StationStore.setAutoplay(this, !autoplay)
                 toast(getString(if (!autoplay) R.string.menu_autoplay_on else R.string.menu_autoplay_off))
+            },
+            getString(if (covers) R.string.menu_covers_on else R.string.menu_covers_off) to {
+                if (covers) {
+                    StationStore.setCovers(this, false)
+                    toast(getString(R.string.menu_covers_off))
+                    updateUi()
+                } else {
+                    AlertDialog.Builder(this)
+                        .setMessage(R.string.covers_warning)
+                        .setPositiveButton(R.string.covers_enable) { _, _ ->
+                            StationStore.setCovers(this, true)
+                            toast(getString(R.string.menu_covers_on))
+                        }
+                        .setNegativeButton(R.string.cancel, null)
+                        .show()
+                }
             },
             getString(R.string.menu_theme) to { showThemePicker() },
             getString(R.string.menu_update, BuildConfig.VERSION_NAME) to { checkForUpdate(silent = false) },

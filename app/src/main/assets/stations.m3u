@@ -1,14 +1,14 @@
 #EXTM3U
 # Станции, которые появятся при первом запуске (из приложения radioplayer.kg).
-#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/eK_4_sZIGSeg.png",Европа Плюс Кыргызстан
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/eK_4_sZIGSeg.png" streams="https://cdn.radioplayer.kg:8443/europa32@32 https://cdn.radioplayer.kg:8443/europa64@192",Европа Плюс Кыргызстан
 https://cdn.radioplayer.kg:8443/europa64
-#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/obon_1_vPVGCg6.png",Кыргызстан Обондору
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/obon_1_vPVGCg6.png" streams="https://cdn.radioplayer.kg:8443/obondoru32@32 https://cdn.radioplayer.kg:8443/obondoru64@192",Кыргызстан Обондору
 https://cdn.radioplayer.kg:8443/obondoru64
-#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/RETRO_FM_104.5_500_white_1.png",Ретро FM Кыргызстан
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/RETRO_FM_104.5_500_white_1.png" streams="https://cdn.radioplayer.kg:8443/retro32@32 https://cdn.radioplayer.kg:8443/retro64@192",Ретро FM Кыргызстан
 https://cdn.radioplayer.kg:8443/retro64
-#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/suiunchu_r_02-700_1.png",Сүйүнчү FM
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/suiunchu_r_02-700_1.png" streams="https://cdn.radioplayer.kg:8443/suiunchu32@32 https://cdn.radioplayer.kg:8443/suiunchu64@192",Сүйүнчү FM
 https://cdn.radioplayer.kg:8443/suiunchu64
-#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/hit_2.png",Хит FM Бишкек
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/hit_2.png" streams="https://cdn.radioplayer.kg:8443/hitfm32@32 https://cdn.radioplayer.kg:8443/hitfm64@192",Хит FM Бишкек
 https://cdn.radioplayer.kg:8443/hitfm64
 #EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/aura_gold550_1.png",Aura FM
 https://cdn.radioplayer.kg:8443/new64
@@ -38,7 +38,7 @@ https://liveradio.utrk.kg/1000kiyal
 https://liveradio.utrk.kg/kyrgyzradio
 #EXTINF:-1 tvg-logo="https://utrk.kg/img/radio/bir.jpg",Биринчи Радио
 https://liveradio.utrk.kg/1radio
-#EXTINF:-1,Авторадио Кыргызстан
+#EXTINF:-1 tvg-logo="https://avtoradio.kg/wp-content/uploads/2023/11/avtoradio-logo-1-1.png",Авторадио Кыргызстан
 https://cast.avtoradio.kg/0/avtoradio
 #EXTINF:-1,Record Кыргызстан
 https://cast.avtoradio.kg/0/record

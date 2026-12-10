@@ -8,7 +8,36 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
 
-data class Station(val id: String, var name: String, var url: String, var logo: String = "")
+/** Один из потоков станции с разным качеством. */
+data class StreamOpt(val url: String, val bitrate: Int)
+
+data class Station(
+    val id: String,
+    var name: String,
+    var url: String,
+    var logo: String = "",
+    var streams: MutableList<StreamOpt> = mutableListOf()
+) {
+    /** Битрейт текущего потока, кбит/с (0 — неизвестно). */
+    val bitrate: Int get() = streams.firstOrNull { it.url == url }?.bitrate ?: 0
+}
+
+private fun streamsToJson(list: List<StreamOpt>): JSONArray {
+    val a = JSONArray()
+    list.forEach { a.put(JSONObject().put("u", it.url).put("b", it.bitrate)) }
+    return a
+}
+
+private fun streamsFromJson(a: JSONArray?): MutableList<StreamOpt> {
+    val out = mutableListOf<StreamOpt>()
+    if (a == null) return out
+    for (i in 0 until a.length()) {
+        val o = a.optJSONObject(i) ?: continue
+        val u = o.optString("u")
+        if (u.isNotBlank()) out += StreamOpt(u, o.optInt("b"))
+    }
+    return out
+}
 
 /** Хранение списка станций и настроек. */
 object StationStore {
@@ -19,7 +48,7 @@ object StationStore {
     private const val KEY_DEFAULTS_VER = "defaults_ver"
 
     /** Увеличивать при изменении assets/stations.m3u — новые станции и логотипы добавятся и при обновлении. */
-    private const val DEFAULTS_VERSION = 4
+    private const val DEFAULTS_VERSION = 5
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -37,11 +66,12 @@ object StationStore {
         if (p.getInt(KEY_DEFAULTS_VER, 1) < DEFAULTS_VERSION) {
             val byUrl = result.associateBy { it.url }
             loadDefaults(c).forEach { d ->
-                val existing = byUrl[d.url]
+                val existing = byUrl[d.url] ?: result.firstOrNull { r -> d.streams.any { it.url == r.url } }
                 if (existing == null) {
                     result += d
-                } else if (existing.logo.isEmpty()) {
-                    existing.logo = d.logo
+                } else {
+                    if (existing.logo.isEmpty()) existing.logo = d.logo
+                    if (existing.streams.isEmpty()) existing.streams = d.streams.toMutableList()
                 }
             }
             save(c, result)
@@ -56,7 +86,10 @@ object StationStore {
             val arr = JSONArray(prefs(c).getString(KEY_STATIONS, "[]"))
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
-                result += Station(o.getString("id"), o.getString("name"), o.getString("url"), o.optString("logo", ""))
+                result += Station(
+                    o.getString("id"), o.getString("name"), o.getString("url"), o.optString("logo", ""),
+                    streamsFromJson(o.optJSONArray("streams"))
+                )
             }
         } catch (_: Exception) {
         }
@@ -66,7 +99,10 @@ object StationStore {
     fun save(c: Context, list: List<Station>) {
         val arr = JSONArray()
         list.forEach {
-            arr.put(JSONObject().put("id", it.id).put("name", it.name).put("url", it.url).put("logo", it.logo))
+            arr.put(
+                JSONObject().put("id", it.id).put("name", it.name).put("url", it.url).put("logo", it.logo)
+                    .put("streams", streamsToJson(it.streams))
+            )
         }
         prefs(c).edit().putString(KEY_STATIONS, arr.toString()).apply()
     }
@@ -74,7 +110,7 @@ object StationStore {
     /** Станции «из коробки» — файл assets/stations.m3u. */
     private fun loadDefaults(c: Context): MutableList<Station> = try {
         val text = c.assets.open("stations.m3u").bufferedReader().use { it.readText() }
-        Playlists.parse(text).map { Station(newId(), it.name, it.url, it.logo) }.toMutableList()
+        Playlists.parse(text).map { Station(newId(), it.name, it.url, it.logo, it.streams.toMutableList()) }.toMutableList()
     } catch (_: Exception) {
         mutableListOf()
     }
@@ -84,10 +120,18 @@ object StationStore {
     private const val KEY_DELETED = "deleted"
 
     /** Добавить станцию из каталога (если такой ссылки ещё нет). */
-    fun addStation(c: Context, name: String, url: String, logo: String) {
+    fun addStation(
+        c: Context, name: String, url: String, logo: String,
+        bitrate: Int = 0, streams: List<StreamOpt> = emptyList()
+    ) {
         val list = load(c)
         if (list.none { it.url == url }) {
-            list += Station(newId(), name, url, logo)
+            val opts = when {
+                streams.isNotEmpty() -> streams.toMutableList()
+                bitrate > 0 -> mutableListOf(StreamOpt(url, bitrate))
+                else -> mutableListOf()
+            }
+            list += Station(newId(), name, url, logo, opts)
             save(c, list)
         }
         removeDeleted(c, url)
@@ -138,17 +182,20 @@ object StationStore {
     fun lastId(c: Context): String? = prefs(c).getString(KEY_LAST, null)
     fun setLastId(c: Context, id: String) = prefs(c).edit().putString(KEY_LAST, id).apply()
 
+    fun covers(c: Context): Boolean = prefs(c).getBoolean("covers", false)
+    fun setCovers(c: Context, v: Boolean) = prefs(c).edit().putBoolean("covers", v).apply()
+
     fun autoplay(c: Context): Boolean = prefs(c).getBoolean(KEY_AUTOPLAY, true)
     fun setAutoplay(c: Context, v: Boolean) = prefs(c).edit().putBoolean(KEY_AUTOPLAY, v).apply()
 }
 
 /** Одна запись из плейлиста. */
-data class Entry(val name: String, val url: String, val logo: String = "")
+data class Entry(val name: String, val url: String, val logo: String = "", val streams: List<StreamOpt> = emptyList())
 
 /** Разбор M3U / PLS / простого текста «Название | URL» или просто списка ссылок. */
 object Playlists {
     private val URL_RE = Regex("""https?://[^\s"'<>|]+""", RegexOption.IGNORE_CASE)
-    private val LOGO_RE = Regex("""tvg-logo\s*=\s*"([^"]*)"""", RegexOption.IGNORE_CASE)
+    private val ATTR_RE = Regex("""([\w-]+)\s*=\s*"([^"]*)"""")
 
     fun parse(text: String): List<Entry> {
         val result = mutableListOf<Entry>()
@@ -168,14 +215,20 @@ object Playlists {
 
         var pendingName: String? = null
         var pendingLogo = ""
+        var pendingStreams: List<StreamOpt> = emptyList()
         for (raw in text.lines()) {
             val line = raw.trim()
             if (line.isEmpty()) continue
             if (line.startsWith("#EXTINF", ignoreCase = true)) {
-                pendingLogo = LOGO_RE.find(line)?.groupValues?.get(1) ?: ""
+                val attrs = ATTR_RE.findAll(line).associate { it.groupValues[1].lowercase() to it.groupValues[2] }
+                pendingLogo = attrs["tvg-logo"] ?: ""
+                // streams="url@битрейт url@битрейт"
+                pendingStreams = (attrs["streams"] ?: "").split(' ').mapNotNull { part ->
+                    val i = part.lastIndexOf('@')
+                    if (i > 0) StreamOpt(part.substring(0, i), part.substring(i + 1).toIntOrNull() ?: 0) else null
+                }
                 // Название — после запятой, которая идёт после атрибутов
-                val attrsEnd = LOGO_RE.find(line)?.range?.last ?: 0
-                pendingName = line.substring(attrsEnd).substringAfter(",", "").trim().ifEmpty { null }
+                pendingName = line.replace(ATTR_RE, "").substringAfter(",", "").trim().ifEmpty { null }
                 continue
             }
             if (line.startsWith("#")) continue
@@ -184,9 +237,10 @@ object Playlists {
             val before = line.substring(0, m.range.first)
                 .trim().trimEnd('|', ',', ';', '-', '=', ':', '\t', '—').trim()
             val name = pendingName ?: before.ifEmpty { null } ?: hostName(url)
-            result += Entry(name, url, pendingLogo)
+            result += Entry(name, url, pendingLogo, pendingStreams)
             pendingName = null
             pendingLogo = ""
+            pendingStreams = emptyList()
         }
         return result
     }

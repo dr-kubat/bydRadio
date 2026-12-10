@@ -15,7 +15,8 @@ data class CatalogStation(
     val country: String,
     val codec: String,
     val bitrate: Int,
-    val votes: Int
+    val votes: Int,
+    val streams: List<StreamOpt> = emptyList()
 ) {
     val subtitle: String
         get() = listOf(
@@ -123,7 +124,10 @@ object RadioBrowser {
             ctx.assets.open("stations.m3u").bufferedReader().use { it.readText() }
         }
         return Playlists.parse(text).map {
-            CatalogStation(it.name, it.url, it.logo, "Кыргызстан", "", 0, 0)
+            CatalogStation(
+                it.name, it.url, it.logo, "Кыргызстан", "",
+                it.streams.firstOrNull { s -> s.url == it.url }?.bitrate ?: 0, 0, it.streams
+            )
         }
     }
 
