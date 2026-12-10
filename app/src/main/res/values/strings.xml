@@ -50,9 +50,12 @@
     <string name="update_downloading_nosize">Скачиваю обновление…</string>
     <string name="add_tile">+ Добавить станцию</string>
     <string name="settings">Настройки</string>
+    <string name="menu_terms">Лицензионное соглашение</string>
+    <string name="terms_accept">Принимаю</string>
+    <string name="terms_decline">Не принимаю</string>
     <string name="menu_about">О приложении</string>
     <string name="about_github">Страница на GitHub</string>
-    <string name="about_text">Онлайн-радио для автомагнитолы.\n\nВерсия %1$s\nАвтор: dr.kubat\n\ngithub.com/dr-kubat/bydRadio</string>
+    <string name="about_text">Онлайн-радио для автомагнитолы.\n\nВерсия %1$s\nАвтор: dr.kubat\n\nЭфир, названия и логотипы станций принадлежат их правообладателям. Приложение только воспроизводит открытые потоки.\n\ngithub.com/dr-kubat/bydRadio</string>
     <string name="back">Назад</string>
     <string name="search_hint">Поиск станции по названию</string>
     <string name="search_title">Поиск: %1$s</string>

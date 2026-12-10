@@ -34,6 +34,9 @@ import com.google.android.material.button.MaterialButton
 import com.google.common.util.concurrent.ListenableFuture
 import kotlin.concurrent.thread
 
+/** Номер редакции соглашения (assets/terms.txt). Увеличьте, чтобы показать его всем заново. */
+private const val TERMS_VERSION = 1
+
 class MainActivity : AppCompatActivity() {
 
     private var controllerFuture: ListenableFuture<MediaController>? = null
@@ -88,6 +91,9 @@ class MainActivity : AppCompatActivity() {
         }
         handleIncomingIntent(intent)
         if (savedInstanceState == null) checkForUpdate(silent = true)
+        if (getSharedPreferences("carradio", MODE_PRIVATE).getInt("terms_ok", 0) < TERMS_VERSION) {
+            showTerms(mandatory = true)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -450,6 +456,7 @@ class MainActivity : AppCompatActivity() {
                     .show()
                 Unit
             },
+            getString(R.string.menu_terms) to { showTerms(mandatory = false) },
             getString(R.string.menu_about) to { showAbout() }
         )
         AlertDialog.Builder(this)
@@ -470,6 +477,28 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             .show()
+    }
+
+    /** Лицензионное соглашение (assets/terms.txt). При первом запуске нужно принять. */
+    private fun showTerms(mandatory: Boolean) {
+        val text = try {
+            assets.open("terms.txt").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } catch (_: Exception) {
+            "https://github.com/dr-kubat/bydRadio/blob/main/TERMS.md"
+        }
+        val b = AlertDialog.Builder(this)
+            .setTitle(R.string.menu_terms)
+            .setMessage(text)
+        if (mandatory) {
+            b.setCancelable(false)
+                .setPositiveButton(R.string.terms_accept) { _, _ ->
+                    getSharedPreferences("carradio", MODE_PRIVATE).edit().putInt("terms_ok", TERMS_VERSION).apply()
+                }
+                .setNegativeButton(R.string.terms_decline) { _, _ -> finishAndRemoveTask() }
+        } else {
+            b.setPositiveButton(android.R.string.ok, null)
+        }
+        b.show()
     }
 
     private fun showAbout() {
