@@ -70,7 +70,11 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         stations = StationStore.load(this)
-        adapter = StationAdapter(onClick = { playStation(it) }, onLongClick = { showStationMenu(it) })
+        adapter = StationAdapter(
+            onClick = { playStation(it) },
+            onLongClick = { showStationMenu(it) },
+            onAdd = { showEditDialog(null) }
+        )
         setupViews()
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -151,8 +155,8 @@ class MainActivity : AppCompatActivity() {
     private fun spanCount(): Int {
         val cfg = resources.configuration
         val landscape = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE
-        val gridWidthDp = if (landscape) cfg.screenWidthDp * 0.62f else cfg.screenWidthDp.toFloat()
-        return maxOf(2, (gridWidthDp / 190f).toInt())
+        val gridWidthDp = if (landscape) cfg.screenWidthDp * 0.57f else cfg.screenWidthDp.toFloat()
+        return maxOf(2, (gridWidthDp / 165f).toInt())
     }
 
     private fun updateEmpty() {
@@ -402,32 +406,44 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    /** Меню «Настройки». */
     private fun showMainMenu() {
         val autoplay = StationStore.autoplay(this)
-        val options = arrayOf(
-            getString(R.string.menu_paste),
-            getString(R.string.menu_import),
-            getString(R.string.menu_export),
-            getString(if (autoplay) R.string.menu_autoplay_on else R.string.menu_autoplay_off),
-            getString(R.string.menu_clear),
-            getString(R.string.menu_update, BuildConfig.VERSION_NAME)
+        val actions = listOf<Pair<String, () -> Unit>>(
+            getString(R.string.add_station) to { showEditDialog(null) },
+            getString(R.string.menu_paste) to { showPasteDialog() },
+            getString(R.string.menu_import) to { importLauncher.launch(arrayOf("*/*")) },
+            getString(R.string.menu_export) to { exportLauncher.launch("stations.m3u") },
+            getString(if (autoplay) R.string.menu_autoplay_on else R.string.menu_autoplay_off) to {
+                StationStore.setAutoplay(this, !autoplay)
+                toast(getString(if (!autoplay) R.string.menu_autoplay_on else R.string.menu_autoplay_off))
+            },
+            getString(R.string.menu_update, BuildConfig.VERSION_NAME) to { checkForUpdate(silent = false) },
+            getString(R.string.menu_clear) to {
+                AlertDialog.Builder(this)
+                    .setMessage(R.string.confirm_clear)
+                    .setPositiveButton(R.string.delete) { _, _ -> stations.clear(); refresh() }
+                    .setNegativeButton(R.string.cancel, null)
+                    .show()
+                Unit
+            },
+            getString(R.string.menu_about) to { showAbout() }
         )
         AlertDialog.Builder(this)
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> showPasteDialog()
-                    1 -> importLauncher.launch(arrayOf("*/*"))
-                    2 -> exportLauncher.launch("stations.m3u")
-                    3 -> {
-                        StationStore.setAutoplay(this, !autoplay)
-                        toast(getString(if (!autoplay) R.string.menu_autoplay_on else R.string.menu_autoplay_off))
-                    }
-                    4 -> AlertDialog.Builder(this)
-                        .setMessage(R.string.confirm_clear)
-                        .setPositiveButton(R.string.delete) { _, _ -> stations.clear(); refresh() }
-                        .setNegativeButton(R.string.cancel, null)
-                        .show()
-                    5 -> checkForUpdate(silent = false)
+            .setTitle(R.string.settings)
+            .setItems(actions.map { it.first }.toTypedArray()) { _, which -> actions[which].second() }
+            .show()
+    }
+
+    private fun showAbout() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.app_name)
+            .setMessage(getString(R.string.about_text, BuildConfig.VERSION_NAME))
+            .setPositiveButton(android.R.string.ok, null)
+            .setNeutralButton(R.string.about_github) { _, _ ->
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/dr-kubat/bydRadio")))
+                } catch (_: Exception) {
                 }
             }
             .show()

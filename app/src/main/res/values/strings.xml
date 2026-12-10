@@ -37,7 +37,7 @@
     <string name="menu_autoplay_on">Автозапуск при открытии: ВКЛ</string>
     <string name="menu_autoplay_off">Автозапуск при открытии: ВЫКЛ</string>
     <string name="menu_clear">Удалить все станции</string>
-    <string name="empty_hint">Станций пока нет.\nНажмите «+», чтобы добавить адрес потока,\nили «⋮» → «Вставить список станций».</string>
+    <string name="empty_hint">Станций пока нет.\nНажмите плитку «+ Добавить станцию»\nили «Настройки» → «Вставить список станций».</string>
     <string name="menu_update">Обновить приложение (сейчас версия %1$s)</string>
     <string name="update_checking">Проверяю обновления…</string>
     <string name="update_latest">У вас последняя версия (%1$s)</string>
@@ -48,4 +48,9 @@
     <string name="update_allow">Разрешите установку для Car Radio и нажмите «Обновить» ещё раз</string>
     <string name="update_downloading">Скачиваю обновление… %1$d%%</string>
     <string name="update_downloading_nosize">Скачиваю обновление…</string>
+    <string name="add_tile">+ Добавить станцию</string>
+    <string name="settings">Настройки</string>
+    <string name="menu_about">О приложении</string>
+    <string name="about_github">Страница на GitHub</string>
+    <string name="about_text">Онлайн-радио для автомагнитолы.\n\nВерсия %1$s\nАвтор: dr.kubat\n\ngithub.com/dr-kubat/bydRadio</string>
 </resources>

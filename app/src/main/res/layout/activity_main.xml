@@ -28,7 +28,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:importantForAccessibility="no"
-                android:padding="12dp"
+                android:padding="4dp"
                 android:scaleType="fitCenter"
                 android:visibility="gone" />
 
@@ -44,19 +44,20 @@
             style="@style/StationNameText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="8dp"
             android:gravity="center_horizontal"
-            android:textSize="34sp" />
+            android:maxLines="1"
+            android:textSize="26sp" />
 
         <TextView
             android:id="@+id/trackTitle"
             style="@style/TrackText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="4dp"
             android:gravity="center_horizontal"
             android:textColor="@color/text"
-            android:textSize="24sp" />
+            android:textSize="20sp" />
 
         <TextView
             android:id="@+id/statusText"
@@ -68,7 +69,7 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="140dp"
+        android:layout_height="112dp"
         android:layout_marginTop="16dp"
         android:orientation="horizontal">
 
@@ -80,7 +81,7 @@
             android:layout_weight="1"
             android:contentDescription="@string/prev"
             app:icon="@drawable/ic_prev"
-            app:iconSize="64dp" />
+            app:iconSize="52dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPlay"
@@ -92,7 +93,7 @@
             android:layout_weight="1.3"
             android:contentDescription="@string/play"
             app:icon="@drawable/ic_play"
-            app:iconSize="80dp" />
+            app:iconSize="64dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnNext"
@@ -102,6 +103,6 @@
             android:layout_weight="1"
             android:contentDescription="@string/next"
             app:icon="@drawable/ic_next"
-            app:iconSize="64dp" />
+            app:iconSize="52dp" />
     </LinearLayout>
 </LinearLayout>
