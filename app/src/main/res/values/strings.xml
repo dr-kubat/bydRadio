@@ -38,4 +38,14 @@
     <string name="menu_autoplay_off">Автозапуск при открытии: ВЫКЛ</string>
     <string name="menu_clear">Удалить все станции</string>
     <string name="empty_hint">Станций пока нет.\nНажмите «+», чтобы добавить адрес потока,\nили «⋮» → «Вставить список станций».</string>
+    <string name="menu_update">Обновить приложение (сейчас версия %1$s)</string>
+    <string name="update_checking">Проверяю обновления…</string>
+    <string name="update_latest">У вас последняя версия (%1$s)</string>
+    <string name="update_error">Не удалось проверить или скачать обновление. Проверьте интернет.</string>
+    <string name="update_available">Доступно обновление: %1$s</string>
+    <string name="update_install">Обновить</string>
+    <string name="later">Позже</string>
+    <string name="update_allow">Разрешите установку для Car Radio и нажмите «Обновить» ещё раз</string>
+    <string name="update_downloading">Скачиваю обновление… %1$d%%</string>
+    <string name="update_downloading_nosize">Скачиваю обновление…</string>
 </resources>

@@ -2,11 +2,18 @@ name: Build APK
 
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # Номер версии растёт с каждой сборкой — по нему приложение понимает, что вышло обновление
+      VERSION_CODE: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
 
@@ -19,6 +26,16 @@ jobs:
         with:
           gradle-version: "8.7"
 
+      - name: Signing key
+        env:
+          KS: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS" ]; then
+            echo "::error::Нет секрета KEYSTORE_B64 (Settings → Secrets and variables → Actions)"
+            exit 1
+          fi
+          echo "$KS" | base64 -d > app/carradio.jks
+
       - name: Build
         run: gradle assembleRelease --no-daemon --stacktrace
 
@@ -29,3 +46,13 @@ jobs:
         with:
           name: CarRadio-apk
           path: CarRadio.apk
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git log -1 --pretty=%B > notes.txt
+          gh release create "v${VERSION_CODE}" CarRadio.apk \
+            --title "Car Radio 1.${VERSION_CODE}" \
+            --notes-file notes.txt \
+            --latest

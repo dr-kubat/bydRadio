@@ -11,11 +11,14 @@ android {
         applicationId = "kg.carradio"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.3"
+        // Номер версии подставляет GitHub Actions (номер сборки)
+        val vc = (System.getenv("VERSION_CODE") ?: "1").toInt()
+        versionCode = vc
+        versionName = "1.$vc"
     }
 
     // Один постоянный ключ: новые версии APK ставятся поверх старых без удаления станций.
+    // Сам ключ хранится в секрете GitHub KEYSTORE_B64 и кладётся сюда при сборке.
     signingConfigs {
         create("shared") {
             storeFile = file("carradio.jks")
@@ -41,6 +44,9 @@ android {
     }
     kotlinOptions {
         jvmTarget = "17"
+    }
+    buildFeatures {
+        buildConfig = true
     }
     lint {
         checkReleaseBuilds = false

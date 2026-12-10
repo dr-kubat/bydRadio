@@ -76,6 +76,7 @@ class MainActivity : AppCompatActivity() {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         handleIncomingIntent(intent)
+        if (savedInstanceState == null) checkForUpdate(silent = true)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -372,7 +373,8 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.menu_import),
             getString(R.string.menu_export),
             getString(if (autoplay) R.string.menu_autoplay_on else R.string.menu_autoplay_off),
-            getString(R.string.menu_clear)
+            getString(R.string.menu_clear),
+            getString(R.string.menu_update, BuildConfig.VERSION_NAME)
         )
         AlertDialog.Builder(this)
             .setItems(options) { _, which ->
@@ -389,9 +391,67 @@ class MainActivity : AppCompatActivity() {
                         .setPositiveButton(R.string.delete) { _, _ -> stations.clear(); refresh() }
                         .setNegativeButton(R.string.cancel, null)
                         .show()
+                    5 -> checkForUpdate(silent = false)
                 }
             }
             .show()
+    }
+
+    // ---------------------------------------------------------------- update
+
+    /** Проверить новую версию. silent — при запуске: молчим, если обновлений нет. */
+    private fun checkForUpdate(silent: Boolean) {
+        if (!silent) toast(getString(R.string.update_checking))
+        thread {
+            val r = Updater.fetchLatest()
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                when {
+                    r == null -> if (!silent) toast(getString(R.string.update_error))
+                    r.code <= Updater.currentCode() ->
+                        if (!silent) toast(getString(R.string.update_latest, BuildConfig.VERSION_NAME))
+                    else -> AlertDialog.Builder(this)
+                        .setTitle(getString(R.string.update_available, r.name))
+                        .setMessage(r.notes.take(600))
+                        .setPositiveButton(R.string.update_install) { _, _ -> downloadAndInstall(r) }
+                        .setNegativeButton(R.string.later, null)
+                        .show()
+                }
+            }
+        }
+    }
+
+    private fun downloadAndInstall(r: Updater.Release) {
+        if (!Updater.ensureInstallAllowed(this)) {
+            toast(getString(R.string.update_allow))
+            return
+        }
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        val msg = TextView(this).apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+            setPadding(pad, pad, pad, pad)
+            text = getString(R.string.update_downloading, 0)
+        }
+        val dlg = AlertDialog.Builder(this).setTitle(r.name).setView(msg).setCancelable(false).show()
+        thread {
+            try {
+                val file = Updater.download(this, r.apkUrl) { p ->
+                    runOnUiThread {
+                        msg.text = if (p >= 0) getString(R.string.update_downloading, p)
+                        else getString(R.string.update_downloading_nosize)
+                    }
+                }
+                runOnUiThread {
+                    dlg.dismiss()
+                    Updater.install(this, file)
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    dlg.dismiss()
+                    toast(getString(R.string.update_error))
+                }
+            }
+        }
     }
 
     /** Вставка сразу многих станций: M3U, PLS или строки «Название | URL». */
