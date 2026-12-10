@@ -22,6 +22,20 @@ class StationAdapter(
 
     private var items: List<Station> = emptyList()
     private var currentId: String? = null
+    private var showAdd = true
+    private var itemHeight = 0
+
+    /** Плитка «Добавить» нужна только в режиме «все станции». */
+    @SuppressLint("NotifyDataSetChanged")
+    fun setShowAdd(v: Boolean) {
+        if (v != showAdd) { showAdd = v; notifyDataSetChanged() }
+    }
+
+    /** Высота плитки в px; 0 — стандартная (118 dp). */
+    @SuppressLint("NotifyDataSetChanged")
+    fun setItemHeight(px: Int) {
+        if (px != itemHeight) { itemHeight = px; notifyDataSetChanged() }
+    }
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val card = v as MaterialCardView
@@ -44,7 +58,7 @@ class StationAdapter(
         }
     }
 
-    override fun getItemCount() = items.size + 1
+    override fun getItemCount() = items.size + if (showAdd) 1 else 0
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH =
         VH(LayoutInflater.from(parent.context).inflate(R.layout.item_station, parent, false))
@@ -52,8 +66,11 @@ class StationAdapter(
     override fun onBindViewHolder(h: VH, position: Int) {
         val ctx = h.itemView.context
         val dp = ctx.resources.displayMetrics.density
+        h.card.layoutParams = h.card.layoutParams.apply {
+            height = if (itemHeight > 0) itemHeight else (118 * dp).toInt()
+        }
 
-        if (position == items.size) {
+        if (showAdd && position == items.size) {
             // Плитка «Добавить станцию»
             h.logo.tag = null
             h.logo.setImageDrawable(null)
@@ -79,7 +96,7 @@ class StationAdapter(
             h.name.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (hasLogo) 15f else 22f)
             h.name.maxLines = if (hasLogo) 1 else 2
         }
-        h.number.text = (position + 1).toString()
+        h.number.text = (if (s.fav) "★ " else "") + (position + 1)
         h.card.setCardBackgroundColor(
             ctx.attrColor(if (current) R.attr.crTileActive else R.attr.crTile)
         )

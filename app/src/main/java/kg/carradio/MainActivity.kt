@@ -13,6 +13,7 @@ import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -30,6 +31,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.button.MaterialButton
 import com.google.common.util.concurrent.ListenableFuture
 import kotlin.concurrent.thread
@@ -46,10 +48,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adapter: StationAdapter
     // Сетки, «+» и «⋮» нет в вертикальном режиме — поэтому они могут быть null
     private var grid: RecyclerView? = null
-    private lateinit var logoFallback: TextView
+    private lateinit var logoPager: ViewPager2
+    private val logoAdapter = LogoPagerAdapter()
+    private var gridLastW = 0
+    private var gridLastH = 0
     private lateinit var bitrateBadge: TextView
     private lateinit var stationName: TextView
-    private lateinit var stationLogo: ImageView
     private lateinit var trackTitle: TextView
     private lateinit var statusText: TextView
     private var emptyHint: TextView? = null
@@ -127,7 +131,8 @@ class MainActivity : AppCompatActivity() {
         val fresh = StationStore.load(this)
         if (fresh != stations) {
             stations = fresh
-            adapter.submit(stations)
+            adapter.submit(visible())
+            applyGridLayout()
             updateEmpty()
             syncPlaylist()
             updateUi()
@@ -150,8 +155,8 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         grid = findViewById(R.id.grid)
         stationName = findViewById(R.id.stationName)
-        stationLogo = findViewById(R.id.stationLogo)
-        logoFallback = findViewById(R.id.logoFallback)
+        logoPager = findViewById(R.id.logoPager)
+        setupPager()
         bitrateBadge = findViewById(R.id.bitrateBadge)
         bitrateBadge.setOnClickListener {
             val id = controller?.currentMediaItem?.mediaId
@@ -165,8 +170,17 @@ class MainActivity : AppCompatActivity() {
         grid?.let {
             it.layoutManager = GridLayoutManager(this, spanCount())
             it.adapter = adapter
+            it.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+                if (v.width != gridLastW || v.height != gridLastH) {
+                    gridLastW = v.width
+                    gridLastH = v.height
+                    applyGridLayout()
+                }
+            }
         }
-        adapter.submit(stations)
+        adapter.submit(visible())
+        applyGridLayout()
+        applyButtonSize()
 
         findViewById<View>(R.id.btnPrev).setOnClickListener { skip(next = false) }
         findViewById<View>(R.id.btnNext).setOnClickListener { skip(next = true) }
@@ -180,6 +194,89 @@ class MainActivity : AppCompatActivity() {
             }
         }
         updateEmpty()
+    }
+
+    /** Станции, по которым работают плитки, карусель, кнопки «вперёд/назад» и руль. */
+    private fun visible(): List<Station> {
+        if (!StationStore.favMode(this)) return stations
+        val f = stations.filter { it.fav }
+        return if (f.isEmpty()) stations else f
+    }
+
+    private fun favTilesActive() = StationStore.favMode(this) && stations.any { it.fav }
+
+    private fun setupPager() {
+        logoPager.adapter = logoAdapter
+        logoPager.offscreenPageLimit = 2
+        val rv = logoPager.getChildAt(0) as RecyclerView
+        rv.clipToPadding = false
+        rv.clipChildren = false
+        rv.overScrollMode = View.OVER_SCROLL_NEVER
+        (logoPager.parent as? ViewGroup)?.clipChildren = false
+        logoPager.setPageTransformer { page, pos ->
+            val a = kotlin.math.abs(pos).coerceAtMost(1f)
+            page.scaleX = 1f - 0.3f * a
+            page.scaleY = 1f - 0.3f * a
+            page.alpha = 1f - 0.55f * a
+        }
+        // Центральный логотип занимает середину, соседние выглядывают по краям
+        logoPager.addOnLayoutChangeListener { _, l, _, r, _, _, _, _, _ ->
+            val pad = ((r - l) * 0.24f).toInt()
+            if (rv.paddingLeft != pad) rv.setPadding(pad, 0, pad, 0)
+        }
+        logoPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                val st = visible().getOrNull(position) ?: return
+                if (st.id != controller?.currentMediaItem?.mediaId) playStation(st)
+            }
+        })
+        // Вертикальный режим: нажатие на логотип — список станций, долгое нажатие — меню
+        logoAdapter.onClick = { if (grid == null) showStationPicker() }
+        logoAdapter.onLongClick = { showMainMenu() }
+    }
+
+    /** Сетка плиток: для «избранных» размер подбирается так, чтобы N плиток заполнили экран без прокрутки. */
+    private fun applyGridLayout() {
+        val g = grid ?: return
+        val lm = g.layoutManager as? GridLayoutManager ?: return
+        adapter.setShowAdd(!favTilesActive())
+        if (!favTilesActive() || g.width == 0 || g.height == 0) {
+            lm.spanCount = spanCount()
+            adapter.setItemHeight(0)
+            return
+        }
+        val dp = resources.displayMetrics.density
+        val n = StationStore.favCount(this)
+        val (cols, rows) = when (n) {
+            6 -> 3 to 2
+            9 -> 3 to 3
+            12 -> 4 to 3
+            else -> {
+                val c = maxOf(1, Math.round(kotlin.math.sqrt(n * (g.width / dp) / (g.height / dp)))).coerceAtMost(n)
+                c to kotlin.math.ceil(n / c.toFloat()).toInt()
+            }
+        }
+        lm.spanCount = cols
+        adapter.setItemHeight(g.height / rows - (10 * dp).toInt())
+    }
+
+    /** Размер кнопок: крупные (как в разметке), средние или мелкие. */
+    private fun applyButtonSize() {
+        val scale = when (StationStore.btnSize(this)) { 0 -> 1f; 1 -> 0.8f; else -> 0.62f }
+        if (scale == 1f) return
+        val prev = findViewById<MaterialButton>(R.id.btnPrev)
+        val next = findViewById<MaterialButton>(R.id.btnNext)
+        val row = prev.parent as View
+        row.layoutParams = row.layoutParams.apply { height = (height * scale).toInt() }
+        listOf(prev, btnPlay, next).forEach { it.iconSize = (it.iconSize * scale).toInt() }
+    }
+
+    /** Применить смену режима плиток / размеров. */
+    private fun applyViewMode() {
+        setupViews()
+        adapter.submit(visible())
+        syncPlaylist()
+        updateUi()
     }
 
     private fun spanCount(): Int {
@@ -199,23 +296,22 @@ class MainActivity : AppCompatActivity() {
         val station = stations.find { it.id == currentId }
         stationName.text = station?.name ?: getString(R.string.no_station)
         val logo = station?.logo ?: ""
-        logoFallback.text = station?.name ?: ""
         // Обложка трека (если включена в настройках) вместо логотипа станции
         val cover = if (StationStore.covers(this)) {
             controller?.mediaMetadata?.artworkUri?.toString()?.takeIf { it.isNotBlank() && it != logo }
         } else null
-        val shown = cover ?: logo
         if (station != null && station.bitrate > 0) {
             bitrateBadge.text = getString(R.string.quality_kbps, station.bitrate)
             bitrateBadge.visibility = View.VISIBLE
         } else {
             bitrateBadge.visibility = View.GONE
         }
-        if (stationLogo.tag != shown) {
-            logoFallback.visibility = View.VISIBLE
-            LogoLoader.load(stationLogo, shown, persist = cover == null) { has ->
-                logoFallback.visibility = if (has) View.GONE else View.VISIBLE
-            }
+        val vis = visible()
+        logoAdapter.submit(vis)
+        logoAdapter.setCover(station?.id, cover)
+        val idx = vis.indexOfFirst { it.id == currentId }
+        if (idx >= 0 && logoPager.currentItem != idx && logoPager.scrollState == ViewPager2.SCROLL_STATE_IDLE) {
+            logoPager.setCurrentItem(idx, logoPager.isLaidOut)
         }
 
         // Название песни из потока (ICY-метаданные), если станция его передаёт
@@ -240,15 +336,16 @@ class MainActivity : AppCompatActivity() {
 
     /** Список станций (для вертикального режима, где нет сетки). */
     private fun showStationPicker() {
-        if (stations.isEmpty()) {
+        val vis = visible()
+        if (vis.isEmpty()) {
             showMainMenu()
             return
         }
         val currentId = controller?.currentMediaItem?.mediaId
-        val checked = stations.indexOfFirst { it.id == currentId }
+        val checked = vis.indexOfFirst { it.id == currentId }
         AlertDialog.Builder(this)
-            .setSingleChoiceItems(stations.map { it.name }.toTypedArray(), checked) { d, which ->
-                playStation(stations[which])
+            .setSingleChoiceItems(vis.map { it.name }.toTypedArray(), checked) { d, which ->
+                playStation(vis[which])
                 d.dismiss()
             }
             .setNeutralButton(R.string.menu) { _, _ -> showMainMenu() }
@@ -257,9 +354,9 @@ class MainActivity : AppCompatActivity() {
 
     // ---------------------------------------------------------------- playback
 
-    private fun signature() = stations.joinToString("\n") { "${it.id}|${it.url}|${it.name}|${it.logo}" }
+    private fun signature() = visible().joinToString("\n") { "${it.id}|${it.url}|${it.name}|${it.logo}" }
 
-    private fun buildItems(): List<MediaItem> = stations.map { s ->
+    private fun buildItems(): List<MediaItem> = visible().map { s ->
         MediaItem.Builder()
             .setMediaId(s.id)
             .setUri(s.url)
@@ -279,11 +376,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun onControllerReady(c: MediaController) {
         val ids = (0 until c.mediaItemCount).map { c.getMediaItemAt(it).mediaId }
-        if (ids.isNotEmpty() && ids == stations.map { it.id }) {
+        if (ids.isNotEmpty() && ids == visible().map { it.id }) {
             // Сервис уже играет наш список (приложение просто открыли снова)
             syncedSignature = signature()
-        } else if (stations.isNotEmpty()) {
-            val lastIdx = stations.indexOfFirst { it.id == StationStore.lastId(this) }.coerceAtLeast(0)
+        } else if (visible().isNotEmpty()) {
+            val lastIdx = visible().indexOfFirst { it.id == StationStore.lastId(this) }.coerceAtLeast(0)
             loadPlaylist(c, lastIdx)
             if (StationStore.autoplay(this)) c.play()
         }
@@ -300,7 +397,7 @@ class MainActivity : AppCompatActivity() {
     private fun syncPlaylist() {
         val c = controller ?: return
         if (signature() == syncedSignature) return
-        if (stations.isEmpty()) {
+        if (visible().isEmpty()) {
             c.stop()
             c.clearMediaItems()
             syncedSignature = signature()
@@ -308,14 +405,14 @@ class MainActivity : AppCompatActivity() {
         }
         val curId = c.currentMediaItem?.mediaId
         val wasPlaying = c.playWhenReady
-        val idx = stations.indexOfFirst { it.id == curId }
+        val idx = visible().indexOfFirst { it.id == curId }
         loadPlaylist(c, idx.coerceAtLeast(0))
         if (wasPlaying && idx >= 0) c.play()
     }
 
     private fun playStation(s: Station) {
         val c = controller ?: return
-        val idx = stations.indexOf(s)
+        val idx = visible().indexOf(s)
         if (idx < 0) return
         if (signature() != syncedSignature) {
             loadPlaylist(c, idx)
@@ -330,7 +427,7 @@ class MainActivity : AppCompatActivity() {
     private fun togglePlay() {
         val c = controller ?: return
         if (c.mediaItemCount == 0) {
-            if (stations.isNotEmpty()) playStation(stations[0])
+            visible().firstOrNull()?.let { playStation(it) }
             return
         }
         if (c.playWhenReady) {
@@ -355,7 +452,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun refresh() {
         StationStore.save(this, stations)
-        adapter.submit(stations)
+        adapter.submit(visible())
+        applyGridLayout()
         updateEmpty()
         syncPlaylist()
         updateUi()
@@ -446,30 +544,29 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showStationMenu(s: Station) {
+        val i = stations.indexOf(s)
         val quality = if (s.bitrate > 0) getString(R.string.quality_current, s.bitrate) else getString(R.string.menu_quality)
-        val options = arrayOf(
-            quality,
-            getString(R.string.edit),
-            getString(R.string.move_up),
-            getString(R.string.move_down),
-            getString(R.string.delete)
+        val actions = listOf<Pair<String, () -> Unit>>(
+            getString(if (s.fav) R.string.fav_remove else R.string.fav_add) to {
+                s.fav = !s.fav
+                refresh()
+            },
+            quality to { showQualityPicker(s) },
+            getString(R.string.edit) to { showEditDialog(s) },
+            getString(R.string.move_up) to { if (i > 0) { stations.add(i - 1, stations.removeAt(i)); refresh() } },
+            getString(R.string.move_down) to { if (i in 0 until stations.size - 1) { stations.add(i + 1, stations.removeAt(i)); refresh() } },
+            getString(R.string.delete) to {
+                AlertDialog.Builder(this)
+                    .setMessage(getString(R.string.confirm_delete, s.name))
+                    .setPositiveButton(R.string.delete) { _, _ -> stations.remove(s); StationStore.addDeleted(this, s); refresh() }
+                    .setNegativeButton(R.string.cancel, null)
+                    .show()
+                Unit
+            }
         )
         AlertDialog.Builder(this)
             .setTitle(s.name)
-            .setItems(options) { _, which ->
-                val i = stations.indexOf(s)
-                when (which) {
-                    0 -> showQualityPicker(s)
-                    1 -> showEditDialog(s)
-                    2 -> if (i > 0) { stations.add(i - 1, stations.removeAt(i)); refresh() }
-                    3 -> if (i in 0 until stations.size - 1) { stations.add(i + 1, stations.removeAt(i)); refresh() }
-                    4 -> AlertDialog.Builder(this)
-                        .setMessage(getString(R.string.confirm_delete, s.name))
-                        .setPositiveButton(R.string.delete) { _, _ -> stations.remove(s); StationStore.addDeleted(this, s); refresh() }
-                        .setNegativeButton(R.string.cancel, null)
-                        .show()
-                }
-            }
+            .setItems(actions.map { it.first }.toTypedArray()) { _, which -> actions[which].second() }
             .show()
     }
 
@@ -486,6 +583,14 @@ class MainActivity : AppCompatActivity() {
                 StationStore.setAutoplay(this, !autoplay)
                 toast(getString(if (!autoplay) R.string.menu_autoplay_on else R.string.menu_autoplay_off))
             },
+            getString(if (StationStore.favMode(this)) R.string.menu_tiles_fav else R.string.menu_tiles_all) to {
+                val on = !StationStore.favMode(this)
+                if (on && stations.none { it.fav }) toast(getString(R.string.fav_none))
+                StationStore.setFavMode(this, on)
+                applyViewMode()
+            },
+            getString(R.string.menu_fav_count, StationStore.favCount(this)) to { showFavCountPicker() },
+            getString(R.string.menu_btn_size, btnSizeName(StationStore.btnSize(this))) to { showBtnSizePicker() },
             getString(if (covers) R.string.menu_covers_on else R.string.menu_covers_off) to {
                 if (covers) {
                     StationStore.setCovers(this, false)
@@ -522,6 +627,51 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setTitle(R.string.settings)
             .setItems(actions.map { it.first }.toTypedArray()) { _, which -> actions[which].second() }
+            .show()
+    }
+
+    private fun btnSizeName(v: Int) = getString(when (v) { 0 -> R.string.btn_large; 1 -> R.string.btn_medium; else -> R.string.btn_small })
+
+    private fun showBtnSizePicker() {
+        val names = (0..2).map { btnSizeName(it) }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.btn_size_title)
+            .setSingleChoiceItems(names, StationStore.btnSize(this)) { d, which ->
+                d.dismiss()
+                StationStore.setBtnSize(this, which)
+                applyViewMode()
+            }
+            .show()
+    }
+
+    private fun showFavCountPicker() {
+        val presets = listOf(6, 9, 12)
+        val cur = StationStore.favCount(this)
+        val labels = presets.map { it.toString() } + getString(R.string.fav_custom)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.fav_count_title)
+            .setSingleChoiceItems(labels.toTypedArray(), presets.indexOf(cur).let { if (it < 0) presets.size else it }) { d, which ->
+                d.dismiss()
+                if (which < presets.size) {
+                    StationStore.setFavCount(this, presets[which])
+                    applyViewMode()
+                } else {
+                    val edit = bigEdit(getString(R.string.fav_custom_hint), cur.toString()).apply {
+                        inputType = InputType.TYPE_CLASS_NUMBER
+                    }
+                    AlertDialog.Builder(this)
+                        .setTitle(R.string.fav_count_title)
+                        .setView(dialogBox(edit))
+                        .setPositiveButton(R.string.save) { _, _ ->
+                            edit.text.toString().toIntOrNull()?.let {
+                                StationStore.setFavCount(this, it)
+                                applyViewMode()
+                            }
+                        }
+                        .setNegativeButton(R.string.cancel, null)
+                        .show()
+                }
+            }
             .show()
     }
 

@@ -22,20 +22,11 @@
             android:layout_height="0dp"
             android:layout_weight="1">
 
-            <ImageView
-                android:id="@+id/stationLogo"
+            <androidx.viewpager2.widget.ViewPager2
+                android:id="@+id/logoPager"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:importantForAccessibility="no"
-                android:padding="8dp"
-                android:scaleType="fitCenter"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/logoFallback"
-                style="@style/LogoFallbackText"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent" />
+                android:clipChildren="false" />
 
             <TextView
                 android:id="@+id/bitrateBadge"

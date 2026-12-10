@@ -16,7 +16,8 @@ data class Station(
     var name: String,
     var url: String,
     var logo: String = "",
-    var streams: MutableList<StreamOpt> = mutableListOf()
+    var streams: MutableList<StreamOpt> = mutableListOf(),
+    var fav: Boolean = false
 ) {
     /** Битрейт текущего потока, кбит/с (0 — неизвестно). */
     val bitrate: Int get() = streams.firstOrNull { it.url == url }?.bitrate ?: 0
@@ -88,7 +89,8 @@ object StationStore {
                 val o = arr.getJSONObject(i)
                 result += Station(
                     o.getString("id"), o.getString("name"), o.getString("url"), o.optString("logo", ""),
-                    streamsFromJson(o.optJSONArray("streams"))
+                    streamsFromJson(o.optJSONArray("streams")),
+                    o.optBoolean("fav", false)
                 )
             }
         } catch (_: Exception) {
@@ -101,7 +103,7 @@ object StationStore {
         list.forEach {
             arr.put(
                 JSONObject().put("id", it.id).put("name", it.name).put("url", it.url).put("logo", it.logo)
-                    .put("streams", streamsToJson(it.streams))
+                    .put("streams", streamsToJson(it.streams)).put("fav", it.fav)
             )
         }
         prefs(c).edit().putString(KEY_STATIONS, arr.toString()).apply()
@@ -181,6 +183,18 @@ object StationStore {
 
     fun lastId(c: Context): String? = prefs(c).getString(KEY_LAST, null)
     fun setLastId(c: Context, id: String) = prefs(c).edit().putString(KEY_LAST, id).apply()
+
+    /** Плитки: false — все станции, true — только избранные. */
+    fun favMode(c: Context): Boolean = prefs(c).getBoolean("fav_mode", false)
+    fun setFavMode(c: Context, v: Boolean) = prefs(c).edit().putBoolean("fav_mode", v).apply()
+
+    /** Сколько плиток избранных помещается на экране (6, 9, 12 или своё число). */
+    fun favCount(c: Context): Int = prefs(c).getInt("fav_count", 12)
+    fun setFavCount(c: Context, v: Int) = prefs(c).edit().putInt("fav_count", v.coerceIn(1, 30)).apply()
+
+    /** Размер кнопок: 0 — крупные, 1 — средние, 2 — мелкие. */
+    fun btnSize(c: Context): Int = prefs(c).getInt("btn_size", 0)
+    fun setBtnSize(c: Context, v: Int) = prefs(c).edit().putInt("btn_size", v).apply()
 
     fun covers(c: Context): Boolean = prefs(c).getBoolean("covers", false)
     fun setCovers(c: Context, v: Boolean) = prefs(c).edit().putBoolean("covers", v).apply()
