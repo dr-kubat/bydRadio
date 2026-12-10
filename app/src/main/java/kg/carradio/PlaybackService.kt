@@ -22,6 +22,11 @@ import androidx.media3.session.MediaSessionService
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import java.lang.reflect.InvocationTargetException
+import java.nio.ByteBuffer
+import java.nio.CharBuffer
+import java.nio.charset.Charset
+import java.nio.charset.CodingErrorAction
+import java.nio.charset.StandardCharsets
 import java.lang.reflect.Proxy
 
 /**
@@ -171,8 +176,8 @@ class DashboardPlayer(player: Player) : ForwardingPlayer(player) {
     private fun transform(m: MediaMetadata): MediaMetadata {
         val item = currentMediaItem?.mediaMetadata
         val station = (item?.albumTitle ?: item?.title)?.toString().orEmpty()
-        val raw = m.title?.toString()?.trim().orEmpty()
-        var artist = m.artist?.toString()?.trim().orEmpty()
+        val raw = fixEncoding(m.title?.toString()?.trim().orEmpty())
+        var artist = fixEncoding(m.artist?.toString()?.trim().orEmpty())
         var title = raw
 
         if (raw.isEmpty() || raw == station || raw == "-") {
@@ -200,5 +205,60 @@ class DashboardPlayer(player: Player) : ForwardingPlayer(player) {
 
     companion object {
         const val LIVE = "Прямой эфир"
+
+        private val CP1251: Charset = Charset.forName("windows-1251")
+        private val CP1252: Charset = Charset.forName("windows-1252")
+
+        /**
+         * Чинит «абракадабру» в названии трека. Плеер читает метаданные потока как UTF-8,
+         * а если не вышло — как Latin-1. Станции, которые шлют текст в Windows-1251
+         * или дважды перекодированный UTF-8, превращаются в «Ð¡Ò¯...» / «Êûðãûç».
+         * Восстанавливаем исходные байты и декодируем правильно.
+         */
+        fun fixEncoding(s: String): String {
+            if (s.isEmpty() || s.none { it.code in 0x80..0xFF || it in "ЃЉЊЌЋЏђ‘’“”•–—™љњќћџ‚„…†‡€‰‹›" }) return s
+            if (s.any { it in '\u0400'..'\u04FF' } && s.none { it.code in 0xC0..0xFF }) return s
+            val bytes = toOriginalBytes(s) ?: return s
+            // 1) дважды закодированный UTF-8
+            decodeStrict(bytes, StandardCharsets.UTF_8)?.let { if (hasCyrillic(it)) return it }
+            // 2) Windows-1251
+            val cp = String(bytes, CP1251)
+            return if (hasCyrillic(cp)) cp else s
+        }
+
+        /** Символ за символом: U+0000..U+00FF — как есть, остальное — через Windows-1252. */
+        private fun toOriginalBytes(s: String): ByteArray? {
+            val out = java.io.ByteArrayOutputStream(s.length)
+            for (ch in s) {
+                if (ch.code <= 0xFF) {
+                    out.write(ch.code)
+                } else {
+                    val b = encodeStrict(ch.toString(), CP1252) ?: return null
+                    out.write(b, 0, b.size)
+                }
+            }
+            return out.toByteArray()
+        }
+
+        private fun hasCyrillic(t: String) = t.count { it in '\u0400'..'\u04FF' } >= 2
+
+        private fun encodeStrict(s: String, cs: Charset): ByteArray? = try {
+            val enc = cs.newEncoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+            val bb = enc.encode(CharBuffer.wrap(s))
+            ByteArray(bb.remaining()).also { bb.get(it) }
+        } catch (_: Exception) {
+            null
+        }
+
+        private fun decodeStrict(b: ByteArray, cs: Charset): String? = try {
+            cs.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+                .decode(ByteBuffer.wrap(b)).toString()
+        } catch (_: Exception) {
+            null
+        }
     }
 }

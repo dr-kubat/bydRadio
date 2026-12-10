@@ -16,7 +16,7 @@
         <item name="android:padding">0dp</item>
         <item name="backgroundTint">@color/button</item>
         <item name="iconTint">@color/text</item>
-        <item name="iconSize">64dp</item>
+        <item name="iconSize">38dp</item>
         <item name="iconPadding">0dp</item>
         <item name="iconGravity">textStart</item>
         <item name="cornerRadius">24dp</item>
@@ -25,11 +25,11 @@
     <style name="BigButton.Play">
         <item name="backgroundTint">@color/accent</item>
         <item name="iconTint">@color/black</item>
-        <item name="iconSize">80dp</item>
+        <item name="iconSize">48dp</item>
     </style>
 
     <style name="BigButton.Small">
-        <item name="iconSize">44dp</item>
+        <item name="iconSize">26dp</item>
         <item name="cornerRadius">20dp</item>
     </style>
 
@@ -54,6 +54,20 @@
         <item name="android:textColor">@color/accent</item>
         <item name="android:textSize">18sp</item>
         <item name="android:layout_marginTop">4dp</item>
+    </style>
+
+    <!-- Если у станции нет логотипа — на его месте крупное название -->
+    <style name="LogoFallbackText">
+        <item name="android:gravity">center</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:textColor">@color/accent</item>
+        <item name="android:textSize">40sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:maxLines">3</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">20sp</item>
+        <item name="android:autoSizeMaxTextSize">56sp</item>
     </style>
 
     <style name="EmptyText">

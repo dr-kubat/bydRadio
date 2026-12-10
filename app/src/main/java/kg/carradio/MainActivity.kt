@@ -41,12 +41,14 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var stations: MutableList<Station>
     private lateinit var adapter: StationAdapter
-    private lateinit var grid: RecyclerView
+    // Сетки, «+» и «⋮» нет в вертикальном режиме — поэтому они могут быть null
+    private var grid: RecyclerView? = null
+    private lateinit var logoFallback: TextView
     private lateinit var stationName: TextView
     private lateinit var stationLogo: ImageView
     private lateinit var trackTitle: TextView
     private lateinit var statusText: TextView
-    private lateinit var emptyHint: TextView
+    private var emptyHint: TextView? = null
     private lateinit var btnPlay: MaterialButton
 
     /** «Подпись» плейлиста, который сейчас загружен в плеер. */
@@ -118,21 +120,31 @@ class MainActivity : AppCompatActivity() {
         grid = findViewById(R.id.grid)
         stationName = findViewById(R.id.stationName)
         stationLogo = findViewById(R.id.stationLogo)
+        logoFallback = findViewById(R.id.logoFallback)
         trackTitle = findViewById(R.id.trackTitle)
         statusText = findViewById(R.id.statusText)
         emptyHint = findViewById(R.id.emptyHint)
         btnPlay = findViewById(R.id.btnPlay)
         trackTitle.isSelected = true // бегущая строка
 
-        grid.layoutManager = GridLayoutManager(this, spanCount())
-        grid.adapter = adapter
+        grid?.let {
+            it.layoutManager = GridLayoutManager(this, spanCount())
+            it.adapter = adapter
+        }
         adapter.submit(stations)
 
         findViewById<View>(R.id.btnPrev).setOnClickListener { skip(next = false) }
         findViewById<View>(R.id.btnNext).setOnClickListener { skip(next = true) }
         btnPlay.setOnClickListener { togglePlay() }
-        findViewById<View>(R.id.btnAdd).setOnClickListener { showEditDialog(null) }
-        findViewById<View>(R.id.btnMenu).setOnClickListener { showMainMenu() }
+        findViewById<View?>(R.id.btnAdd)?.setOnClickListener { showEditDialog(null) }
+        findViewById<View?>(R.id.btnMenu)?.setOnClickListener { showMainMenu() }
+        // Вертикальный режим: нажатие на логотип — список станций, долгое нажатие — меню
+        findViewById<View?>(R.id.nowPlaying)?.let { area ->
+            if (grid == null) {
+                area.setOnClickListener { showStationPicker() }
+                area.setOnLongClickListener { showMainMenu(); true }
+            }
+        }
         updateEmpty()
     }
 
@@ -144,7 +156,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateEmpty() {
-        emptyHint.visibility = if (stations.isEmpty()) View.VISIBLE else View.GONE
+        emptyHint?.visibility = if (stations.isEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun updateUi() {
@@ -153,7 +165,13 @@ class MainActivity : AppCompatActivity() {
         val station = stations.find { it.id == currentId }
         stationName.text = station?.name ?: getString(R.string.no_station)
         val logo = station?.logo ?: ""
-        if (stationLogo.tag != logo) LogoLoader.load(stationLogo, logo)
+        logoFallback.text = station?.name ?: ""
+        if (stationLogo.tag != logo) {
+            logoFallback.visibility = View.VISIBLE
+            LogoLoader.load(stationLogo, logo) { has ->
+                logoFallback.visibility = if (has) View.GONE else View.VISIBLE
+            }
+        }
 
         // Название песни из потока (ICY-метаданные), если станция его передаёт
         val md = c?.mediaMetadata
@@ -173,6 +191,23 @@ class MainActivity : AppCompatActivity() {
         val playing = c?.playWhenReady == true
         btnPlay.setIconResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
         adapter.setCurrent(currentId)
+    }
+
+    /** Список станций (для вертикального режима, где нет сетки). */
+    private fun showStationPicker() {
+        if (stations.isEmpty()) {
+            showMainMenu()
+            return
+        }
+        val currentId = controller?.currentMediaItem?.mediaId
+        val checked = stations.indexOfFirst { it.id == currentId }
+        AlertDialog.Builder(this)
+            .setSingleChoiceItems(stations.map { it.name }.toTypedArray(), checked) { d, which ->
+                playStation(stations[which])
+                d.dismiss()
+            }
+            .setNeutralButton(R.string.menu) { _, _ -> showMainMenu() }
+            .show()
     }
 
     // ---------------------------------------------------------------- playback
