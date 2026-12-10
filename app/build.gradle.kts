@@ -11,8 +11,8 @@ android {
         applicationId = "kg.carradio"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
     }
 
     // Один постоянный ключ: новые версии APK ставятся поверх старых без удаления станций.

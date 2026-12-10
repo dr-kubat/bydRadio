@@ -8,7 +8,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
 
-data class Station(val id: String, var name: String, var url: String)
+data class Station(val id: String, var name: String, var url: String, var logo: String = "")
 
 /** Хранение списка станций и настроек. */
 object StationStore {
@@ -16,14 +16,14 @@ object StationStore {
     private const val KEY_STATIONS = "stations"
     private const val KEY_LAST = "last_id"
     private const val KEY_AUTOPLAY = "autoplay"
+    private const val KEY_DEFAULTS_VER = "defaults_ver"
+
+    /** Увеличивать при изменении assets/stations.m3u — новые станции и логотипы добавятся и при обновлении. */
+    private const val DEFAULTS_VERSION = 3
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun newId(): String = UUID.randomUUID().toString()
-
-    /** Увеличивать при изменении assets/stations.m3u — новые станции добавятся и при обновлении. */
-    private const val DEFAULTS_VERSION = 2
-    private const val KEY_DEFAULTS_VER = "defaults_ver"
 
     fun load(c: Context): MutableList<Station> {
         val p = prefs(c)
@@ -35,8 +35,15 @@ object StationStore {
         }
         val result = readSaved(c)
         if (p.getInt(KEY_DEFAULTS_VER, 1) < DEFAULTS_VERSION) {
-            val urls = result.map { it.url }.toMutableSet()
-            loadDefaults(c).forEach { if (urls.add(it.url)) result += it }
+            val byUrl = result.associateBy { it.url }
+            loadDefaults(c).forEach { d ->
+                val existing = byUrl[d.url]
+                if (existing == null) {
+                    result += d
+                } else if (existing.logo.isEmpty()) {
+                    existing.logo = d.logo
+                }
+            }
             save(c, result)
             p.edit().putInt(KEY_DEFAULTS_VER, DEFAULTS_VERSION).apply()
         }
@@ -44,13 +51,12 @@ object StationStore {
     }
 
     private fun readSaved(c: Context): MutableList<Station> {
-        val p = prefs(c)
         val result = mutableListOf<Station>()
         try {
-            val arr = JSONArray(p.getString(KEY_STATIONS, "[]"))
+            val arr = JSONArray(prefs(c).getString(KEY_STATIONS, "[]"))
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
-                result += Station(o.getString("id"), o.getString("name"), o.getString("url"))
+                result += Station(o.getString("id"), o.getString("name"), o.getString("url"), o.optString("logo", ""))
             }
         } catch (_: Exception) {
         }
@@ -60,7 +66,7 @@ object StationStore {
     fun save(c: Context, list: List<Station>) {
         val arr = JSONArray()
         list.forEach {
-            arr.put(JSONObject().put("id", it.id).put("name", it.name).put("url", it.url))
+            arr.put(JSONObject().put("id", it.id).put("name", it.name).put("url", it.url).put("logo", it.logo))
         }
         prefs(c).edit().putString(KEY_STATIONS, arr.toString()).apply()
     }
@@ -68,7 +74,7 @@ object StationStore {
     /** Станции «из коробки» — файл assets/stations.m3u. */
     private fun loadDefaults(c: Context): MutableList<Station> = try {
         val text = c.assets.open("stations.m3u").bufferedReader().use { it.readText() }
-        Playlists.parse(text).map { Station(newId(), it.first, it.second) }.toMutableList()
+        Playlists.parse(text).map { Station(newId(), it.name, it.url, it.logo) }.toMutableList()
     } catch (_: Exception) {
         mutableListOf()
     }
@@ -80,12 +86,16 @@ object StationStore {
     fun setAutoplay(c: Context, v: Boolean) = prefs(c).edit().putBoolean(KEY_AUTOPLAY, v).apply()
 }
 
+/** Одна запись из плейлиста. */
+data class Entry(val name: String, val url: String, val logo: String = "")
+
 /** Разбор M3U / PLS / простого текста «Название | URL» или просто списка ссылок. */
 object Playlists {
     private val URL_RE = Regex("""https?://[^\s"'<>|]+""", RegexOption.IGNORE_CASE)
+    private val LOGO_RE = Regex("""tvg-logo\s*=\s*"([^"]*)"""", RegexOption.IGNORE_CASE)
 
-    fun parse(text: String): List<Pair<String, String>> {
-        val result = mutableListOf<Pair<String, String>>()
+    fun parse(text: String): List<Entry> {
+        val result = mutableListOf<Entry>()
 
         if (text.contains("[playlist]", ignoreCase = true)) {
             val files = sortedMapOf<Int, String>()
@@ -96,16 +106,20 @@ object Playlists {
             Regex("""(?im)^\s*Title(\d+)\s*=\s*(.+?)\s*$""").findAll(text).forEach {
                 titles[it.groupValues[1].toInt()] = it.groupValues[2]
             }
-            files.forEach { (k, url) -> result += (titles[k] ?: hostName(url)) to url }
+            files.forEach { (k, url) -> result += Entry(titles[k] ?: hostName(url), url) }
             if (result.isNotEmpty()) return result
         }
 
         var pendingName: String? = null
+        var pendingLogo = ""
         for (raw in text.lines()) {
             val line = raw.trim()
             if (line.isEmpty()) continue
             if (line.startsWith("#EXTINF", ignoreCase = true)) {
-                pendingName = line.substringAfter(",", "").trim().ifEmpty { null }
+                pendingLogo = LOGO_RE.find(line)?.groupValues?.get(1) ?: ""
+                // Название — после запятой, которая идёт после атрибутов
+                val attrsEnd = LOGO_RE.find(line)?.range?.last ?: 0
+                pendingName = line.substring(attrsEnd).substringAfter(",", "").trim().ifEmpty { null }
                 continue
             }
             if (line.startsWith("#")) continue
@@ -114,8 +128,9 @@ object Playlists {
             val before = line.substring(0, m.range.first)
                 .trim().trimEnd('|', ',', ';', '-', '=', ':', '\t', '—').trim()
             val name = pendingName ?: before.ifEmpty { null } ?: hostName(url)
-            result += name to url
+            result += Entry(name, url, pendingLogo)
             pendingName = null
+            pendingLogo = ""
         }
         return result
     }
@@ -149,7 +164,7 @@ object StreamResolver {
                 if (n > 0) String(buf, 0, n) else ""
             }
             conn.disconnect()
-            Playlists.parse(text).firstOrNull()?.second ?: url
+            Playlists.parse(text).firstOrNull()?.url ?: url
         } catch (_: Exception) {
             url
         }

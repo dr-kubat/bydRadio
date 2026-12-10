@@ -1,30 +1,30 @@
 #EXTM3U
 # Станции, которые появятся при первом запуске (из приложения radioplayer.kg).
-#EXTINF:-1,Европа Плюс Кыргызстан
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/eK_4_sZIGSeg.png",Европа Плюс Кыргызстан
 https://cdn.radioplayer.kg:8443/europa64
-#EXTINF:-1,Кыргызстан Обондору
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/obon_1_vPVGCg6.png",Кыргызстан Обондору
 https://cdn.radioplayer.kg:8443/obondoru64
-#EXTINF:-1,Ретро FM Кыргызстан
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/RETRO_FM_104.5_500_white_1.png",Ретро FM Кыргызстан
 https://cdn.radioplayer.kg:8443/retro64
-#EXTINF:-1,Сүйүнчү FM
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/suiunchu_r_02-700_1.png",Сүйүнчү FM
 https://cdn.radioplayer.kg:8443/suiunchu64
-#EXTINF:-1,Хит FM Бишкек
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/hit_2.png",Хит FM Бишкек
 https://cdn.radioplayer.kg:8443/hitfm64
-#EXTINF:-1,Aura FM
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/aura_gold550_1.png",Aura FM
 https://cdn.radioplayer.kg:8443/new64
-#EXTINF:-1,Обондору GOLD
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/gold_1.png",Обондору GOLD
 https://player.europa.kg:1075/stream
-#EXTINF:-1,Обондору FOLK
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/folk_1.png",Обондору FOLK
 https://player.europa.kg:1105/stream
-#EXTINF:-1,Обондору Lite
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/lite_1.png",Обондору Lite
 https://player.europa.kg:1055/stream
-#EXTINF:-1,Сүйүнчү FM DANCE
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/su_dance_1.png",Сүйүнчү FM DANCE
 https://player.europa.kg:1095/stream
-#EXTINF:-1,Орфей. Кроссовер
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/europakg_6974.png",Орфей. Кроссовер
 https://channels.fonotron.ru:8000/Chan_6_192.mp3
-#EXTINF:-1,Орфей. Джаз
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/europakg_6975.png",Орфей. Джаз
 https://channels.fonotron.ru:8000/Chan_12_192.mp3
-#EXTINF:-1,Орфей. Киномузыка
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/europakg_6976.png",Орфей. Киномузыка
 https://channels.fonotron.ru:8000/Chan_9_192.mp3
-#EXTINF:-1,Орфей. Без границ
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/europakg_6977.png",Орфей. Без границ
 http://source.hostingradio.ru:8010/orpheus_cwb192

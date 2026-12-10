@@ -14,6 +14,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -42,6 +43,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adapter: StationAdapter
     private lateinit var grid: RecyclerView
     private lateinit var stationName: TextView
+    private lateinit var stationLogo: ImageView
     private lateinit var trackTitle: TextView
     private lateinit var statusText: TextView
     private lateinit var emptyHint: TextView
@@ -114,6 +116,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         grid = findViewById(R.id.grid)
         stationName = findViewById(R.id.stationName)
+        stationLogo = findViewById(R.id.stationLogo)
         trackTitle = findViewById(R.id.trackTitle)
         statusText = findViewById(R.id.statusText)
         emptyHint = findViewById(R.id.emptyHint)
@@ -148,6 +151,8 @@ class MainActivity : AppCompatActivity() {
         val currentId = c?.currentMediaItem?.mediaId
         val station = stations.find { it.id == currentId }
         stationName.text = station?.name ?: getString(R.string.no_station)
+        val logo = station?.logo ?: ""
+        if (stationLogo.tag != logo) LogoLoader.load(stationLogo, logo)
 
         // Название песни из потока (ICY-метаданные), если станция его передаёт
         val md = c?.mediaMetadata
@@ -171,7 +176,7 @@ class MainActivity : AppCompatActivity() {
 
     // ---------------------------------------------------------------- playback
 
-    private fun signature() = stations.joinToString("\n") { "${it.id}|${it.url}|${it.name}" }
+    private fun signature() = stations.joinToString("\n") { "${it.id}|${it.url}|${it.name}|${it.logo}" }
 
     private fun buildItems(): List<MediaItem> = stations.map { s ->
         MediaItem.Builder()
@@ -182,6 +187,7 @@ class MainActivity : AppCompatActivity() {
                 MediaMetadata.Builder()
                     .setTitle(s.name)
                     .setDisplayTitle(s.name)
+                    .setArtworkUri(if (s.logo.isNotBlank()) Uri.parse(s.logo) else null)
                     .setIsPlayable(true)
                     .setIsBrowsable(false)
                     .build()
@@ -302,12 +308,14 @@ class MainActivity : AppCompatActivity() {
     private fun showEditDialog(station: Station?, presetUrl: String = "") {
         val nameEdit = bigEdit(getString(R.string.hint_name), station?.name ?: "")
         val urlEdit = bigEdit(getString(R.string.hint_url), station?.url ?: presetUrl, uri = true)
+        val logoEdit = bigEdit(getString(R.string.hint_logo), station?.logo ?: "", uri = true)
         AlertDialog.Builder(this)
             .setTitle(if (station == null) R.string.add_station else R.string.edit_station)
-            .setView(dialogBox(nameEdit, urlEdit))
+            .setView(dialogBox(nameEdit, urlEdit, logoEdit))
             .setPositiveButton(R.string.save) { _, _ ->
                 val url = urlEdit.text.toString().trim()
                 val name = nameEdit.text.toString().trim()
+                val logo = logoEdit.text.toString().trim()
                 if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) {
                     toast(getString(R.string.bad_url))
                     return@setPositiveButton
@@ -318,10 +326,11 @@ class MainActivity : AppCompatActivity() {
                     runOnUiThread {
                         val finalName = name.ifEmpty { Playlists.hostName(url) }
                         if (station == null) {
-                            stations += Station(StationStore.newId(), finalName, resolved)
+                            stations += Station(StationStore.newId(), finalName, resolved, logo)
                         } else {
                             station.name = finalName
                             station.url = resolved
+                            station.logo = logo
                         }
                         refresh()
                     }
@@ -398,20 +407,20 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun addParsed(pairs: List<Pair<String, String>>) {
+    private fun addParsed(pairs: List<Entry>) {
         if (pairs.isEmpty()) {
             toast(getString(R.string.nothing_found))
             return
         }
         toast(getString(R.string.checking))
         thread {
-            val resolved = pairs.map { (name, url) -> name to StreamResolver.resolve(url) }
+            val resolved = pairs.map { it.copy(url = StreamResolver.resolve(it.url)) }
             runOnUiThread {
                 val existing = stations.map { it.url }.toMutableSet()
                 var added = 0
-                resolved.forEach { (name, url) ->
+                resolved.forEach { (name, url, logo) ->
                     if (existing.add(url)) {
-                        stations += Station(StationStore.newId(), name, url)
+                        stations += Station(StationStore.newId(), name, url, logo)
                         added++
                     }
                 }
@@ -434,7 +443,10 @@ class MainActivity : AppCompatActivity() {
         try {
             contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { w ->
                 w.write("#EXTM3U\n")
-                stations.forEach { w.write("#EXTINF:-1,${it.name}\n${it.url}\n") }
+                stations.forEach {
+                    val attr = if (it.logo.isNotBlank()) " tvg-logo=\"${it.logo}\"" else ""
+                    w.write("#EXTINF:-1$attr,${it.name}\n${it.url}\n")
+                }
             }
             toast(getString(R.string.exported_n, stations.size))
         } catch (e: Exception) {

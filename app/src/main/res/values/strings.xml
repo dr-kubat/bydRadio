@@ -15,6 +15,7 @@
     <string name="edit_station">Изменить станцию</string>
     <string name="hint_name">Название</string>
     <string name="hint_url">Адрес потока (http://…)</string>
+    <string name="hint_logo">Логотип: ссылка на картинку (необязательно)</string>
     <string name="hint_paste">Вставьте список: M3U, PLS или строки «Название | URL»</string>
     <string name="save">Сохранить</string>
     <string name="cancel">Отмена</string>
