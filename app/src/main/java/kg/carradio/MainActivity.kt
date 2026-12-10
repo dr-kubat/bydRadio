@@ -127,7 +127,6 @@ class MainActivity : AppCompatActivity() {
         logoFallback = findViewById(R.id.logoFallback)
         trackTitle = findViewById(R.id.trackTitle)
         statusText = findViewById(R.id.statusText)
-        emptyHint = findViewById(R.id.emptyHint)
         btnPlay = findViewById(R.id.btnPlay)
         trackTitle.isSelected = true // бегущая строка
 
@@ -140,7 +139,6 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnPrev).setOnClickListener { skip(next = false) }
         findViewById<View>(R.id.btnNext).setOnClickListener { skip(next = true) }
         btnPlay.setOnClickListener { togglePlay() }
-        findViewById<View?>(R.id.btnAdd)?.setOnClickListener { showEditDialog(null) }
         findViewById<View?>(R.id.btnMenu)?.setOnClickListener { showMainMenu() }
         // Вертикальный режим: нажатие на логотип — список станций, долгое нажатие — меню
         findViewById<View?>(R.id.nowPlaying)?.let { area ->
