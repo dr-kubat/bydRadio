@@ -19,7 +19,7 @@ object StationStore {
     private const val KEY_DEFAULTS_VER = "defaults_ver"
 
     /** Увеличивать при изменении assets/stations.m3u — новые станции и логотипы добавятся и при обновлении. */
-    private const val DEFAULTS_VERSION = 3
+    private const val DEFAULTS_VERSION = 4
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 

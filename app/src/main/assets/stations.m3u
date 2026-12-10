@@ -28,3 +28,27 @@ https://channels.fonotron.ru:8000/Chan_12_192.mp3
 https://channels.fonotron.ru:8000/Chan_9_192.mp3
 #EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/europakg_6977.png",Орфей. Без границ
 http://source.hostingradio.ru:8010/orpheus_cwb192
+#EXTINF:-1 tvg-logo="https://potok.fm/storage/stations/maral-fm.jpg",Марал FM
+https://cast.avtoradio.kg/0/maral
+#EXTINF:-1,Tumar FM
+https://radio.tumar.fm:8005/stream
+#EXTINF:-1 tvg-logo="https://utrk.kg/img/radio/min.jpg",Миң Кыял FM
+https://liveradio.utrk.kg/1000kiyal
+#EXTINF:-1 tvg-logo="https://utrk.kg/img/radio/kyrgyz.jpg",Кыргыз Радиосу
+https://liveradio.utrk.kg/kyrgyzradio
+#EXTINF:-1 tvg-logo="https://utrk.kg/img/radio/bir.jpg",Биринчи Радио
+https://liveradio.utrk.kg/1radio
+#EXTINF:-1,Авторадио Кыргызстан
+https://cast.avtoradio.kg/0/avtoradio
+#EXTINF:-1,Record Кыргызстан
+https://cast.avtoradio.kg/0/record
+#EXTINF:-1,Golden Hit
+https://cast.avtoradio.kg/0/goldenhit
+#EXTINF:-1,Искатель
+https://cast.avtoradio.kg/0/iskatel
+#EXTINF:-1,Бегимай
+https://cast.avtoradio.kg/0/begimai
+#EXTINF:-1 tvg-logo="https://potok.fm/storage/stations/r-sputnik-kyirgyizstan.webp",Sputnik Кыргызстан
+http://icecast-ruvr.cdnvideo.ru/rian.voicekgz
+#EXTINF:-1 tvg-logo="https://coldstar.online/static/assets/android-chrome-512x512.png",Coldstar Radio
+https://ice.coldstar.online/high.mp3

@@ -8,7 +8,9 @@ import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -83,7 +85,7 @@ class PlaybackService : MediaSessionService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        session = MediaSession.Builder(this, player)
+        session = MediaSession.Builder(this, DashboardPlayer(player))
             .setSessionActivity(openApp)
             .setCallback(object : MediaSession.Callback {
                 // Контроллер передаёт адрес потока в requestMetadata — восстанавливаем URI
@@ -119,5 +121,61 @@ class PlaybackService : MediaSessionService() {
         }
         session = null
         super.onDestroy()
+    }
+}
+
+/**
+ * Обёртка над плеером для приборной панели, шторки и магнитолы:
+ * разбирает «Исполнитель - Песня» из потока на отдельные поля
+ * и всегда держит название станции и логотип в метаданных.
+ */
+@OptIn(UnstableApi::class)
+class DashboardPlayer(player: Player) : ForwardingPlayer(player) {
+
+    private val wrapped = HashMap<Player.Listener, Player.Listener>()
+
+    override fun getMediaMetadata(): MediaMetadata = transform(super.getMediaMetadata())
+
+    override fun addListener(listener: Player.Listener) {
+        val w = object : Player.Listener by listener {
+            override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+                listener.onMediaMetadataChanged(transform(mediaMetadata))
+            }
+        }
+        wrapped[listener] = w
+        super.addListener(w)
+    }
+
+    override fun removeListener(listener: Player.Listener) {
+        super.removeListener(wrapped.remove(listener) ?: listener)
+    }
+
+    private fun transform(m: MediaMetadata): MediaMetadata {
+        val item = currentMediaItem?.mediaMetadata
+        val station = item?.title?.toString().orEmpty()
+        val raw = m.title?.toString()?.trim().orEmpty()
+        var artist = m.artist?.toString()?.trim().orEmpty()
+        var title = raw
+
+        if (raw.isEmpty() || raw == station) {
+            // Название песни станция не передаёт — показываем станцию
+            title = station
+            artist = ""
+        } else if (artist.isEmpty()) {
+            val sep = listOf(" - ", " – ", " — ").map { raw.indexOf(it) }.filter { it > 0 }.minOrNull()
+            if (sep != null) {
+                artist = raw.substring(0, sep).trim()
+                title = raw.substring(sep + 3).trim()
+            }
+        }
+        if (artist.isEmpty() && title != station) artist = station
+
+        return m.buildUpon()
+            .setTitle(title)
+            .setDisplayTitle(title)
+            .setArtist(artist.ifEmpty { null })
+            .setAlbumTitle(station.ifEmpty { null })
+            .setArtworkUri(m.artworkUri ?: item?.artworkUri)
+            .build()
     }
 }
