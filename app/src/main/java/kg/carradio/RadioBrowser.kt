@@ -121,7 +121,7 @@ object RadioBrowser {
         val text = try {
             httpGet(CURATED_URL)
         } catch (_: Exception) {
-            ctx.assets.open("stations.m3u").bufferedReader().use { it.readText() }
+            ctx.assets.open("packs/kg.m3u").bufferedReader().use { it.readText() }
         }
         return Playlists.parse(text).map {
             CatalogStation(

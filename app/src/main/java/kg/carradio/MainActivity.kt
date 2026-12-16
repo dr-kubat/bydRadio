@@ -96,9 +96,78 @@ class MainActivity : AppCompatActivity() {
         }
         handleIncomingIntent(intent)
         if (savedInstanceState == null) checkForUpdate(silent = true)
+        // Чистая установка: язык и страны, затем соглашение. Обновление: ничего не меняется.
+        if (StationStore.needsOnboarding(this)) {
+            if (StationStore.languageChosen(this)) showCountryPicker(first = true) else showLanguagePicker(first = true)
+        } else {
+            maybeShowTerms()
+        }
+    }
+
+    private fun maybeShowTerms() {
         if (getSharedPreferences("carradio", MODE_PRIVATE).getInt("terms_ok", 0) < TERMS_VERSION) {
             showTerms(mandatory = true)
         }
+    }
+
+    /** Выбор языка. При первом запуске название окна на всех языках; после выбора экран перезапускается. */
+    private fun showLanguagePicker(first: Boolean) {
+        val cur = Locales.current(this)
+        val names = Locales.LANGS.map { it.second }.toTypedArray()
+        val b = AlertDialog.Builder(this)
+            .setTitle("Язык · Тил · Тіл · Til")
+            .setSingleChoiceItems(names, Locales.LANGS.indexOfFirst { it.first == cur }) { d, which ->
+                d.dismiss()
+                val code = Locales.LANGS[which].first
+                if (first) StationStore.markLanguageChosen(this)
+                if (code == cur) {
+                    if (first) showCountryPicker(first = true)
+                } else {
+                    Locales.set(this, code) // перезапускает экран; onCreate продолжит с выбора стран
+                }
+            }
+        if (first) b.setCancelable(false)
+        b.show()
+    }
+
+    /** Выбор стран: самые популярные станции выбранных стран добавляются в основной список. */
+    private fun showCountryPicker(first: Boolean) {
+        val labels = arrayOf(
+            "🇷🇺  " + getString(R.string.country_ru),
+            "🇰🇬  " + getString(R.string.country_kg),
+            "🇺🇿  " + getString(R.string.country_uz),
+            "🇰🇿  " + getString(R.string.country_kz)
+        )
+        val codes = listOf("ru", "kg", "uz", "kz")
+        val checked = BooleanArray(codes.size) { false }
+        val b = AlertDialog.Builder(this)
+            .setTitle(R.string.onboard_country_title)
+            .setMultiChoiceItems(labels, checked) { _, which, isChecked -> checked[which] = isChecked }
+            .setPositiveButton(R.string.onboard_done) { _, _ ->
+                val chosen = codes.filterIndexed { i, _ -> checked[i] }
+                val n = StationStore.applyPacks(this, chosen)
+                if (first) StationStore.finishOnboarding(this)
+                stations = StationStore.load(this)
+                adapter.submit(visible())
+                applyGridLayout()
+                updateEmpty()
+                syncPlaylist()
+                updateUi()
+                if (!first) toast(getString(R.string.added_n, n))
+                if (first) maybeShowTerms()
+            }
+        if (first) {
+            b.setCancelable(false)
+            b.setNeutralButton(R.string.onboard_skip) { _, _ ->
+                StationStore.applyPacks(this, emptyList())
+                StationStore.finishOnboarding(this)
+                updateEmpty()
+                maybeShowTerms()
+            }
+        } else {
+            b.setNegativeButton(R.string.cancel, null)
+        }
+        b.show()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -326,7 +395,7 @@ class MainActivity : AppCompatActivity() {
         // Название песни из потока (ICY-метаданные), если станция его передаёт
         val md = c?.mediaMetadata
         val live = listOfNotNull(md?.artist?.toString(), md?.title?.toString())
-            .filter { it.isNotBlank() && it != station?.name && it != DashboardPlayer.LIVE }
+            .filter { it.isNotBlank() && it != station?.name && it != getString(R.string.live_air) }
             .joinToString(" — ")
         trackTitle.text = live
 
@@ -616,6 +685,8 @@ class MainActivity : AppCompatActivity() {
                         .show()
                 }
             },
+            getString(R.string.menu_language) to { showLanguagePicker(first = false) },
+            getString(R.string.menu_packs) to { showCountryPicker(first = false) },
             getString(R.string.menu_theme) to { showThemePicker() },
             getString(R.string.menu_update, BuildConfig.VERSION_NAME) to { checkForUpdate(silent = false) },
             getString(R.string.menu_clear) to {

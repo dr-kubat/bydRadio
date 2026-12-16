@@ -1,0 +1,30 @@
+#EXTM3U
+# Узбекистан: популярные станции
+#EXTINF:-1,Oriat Dono
+http://194.5.152.248:8000/dono
+#EXTINF:-1,Navro'z FM
+http://navruzfm.uz:9000/navruz_low
+#EXTINF:-1,O'zbegim Taronasi
+https://fm101.uz:9943/fm101_low.aac
+#EXTINF:-1 tvg-logo="https://avtoradio.kg/wp-content/uploads/2023/11/avtoradio-logo-1-1.png",Avtoradio Hamroh
+https://st5.mediabay.uz/radio/Hamroh/index.m3u8
+#EXTINF:-1,Radio Maxima
+http://185.196.214.26:8004/maxima.ogg
+#EXTINF:-1,Qalbim Navosi
+https://live.qalbimnavosi.uz/qalbimnavosi
+#EXTINF:-1,Oriat FM
+http://194.5.152.248:8000/fm
+#EXTINF:-1,Yoshlar Ovozi
+http://ns10.jethost.uz:8000/yoshlarovoziaac
+#EXTINF:-1,A'lo FM
+http://tabassum.uz:9000/alo_low
+#EXTINF:-1,Radio Grande
+http://melody.uz:8003/grand
+#EXTINF:-1,Mars FM
+https://stream.zeno.fm/ugzz955srnhvv
+#EXTINF:-1,Navo Online
+https://navo.online:8005/stream
+#EXTINF:-1,Truck FM
+https://fm.truckfm.uz:8000/64
+#EXTINF:-1,Classic FM Uzbekistan
+http://80.80.222.26:8000/classicfm.ogg

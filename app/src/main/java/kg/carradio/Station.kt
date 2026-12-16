@@ -48,7 +48,7 @@ object StationStore {
     private const val KEY_AUTOPLAY = "autoplay"
     private const val KEY_DEFAULTS_VER = "defaults_ver"
 
-    /** Увеличивать при изменении assets/stations.m3u — новые станции и логотипы добавятся и при обновлении. */
+    /** Увеличивать при изменении assets/packs/kg.m3u — новые станции и логотипы добавятся и при обновлении. */
     private const val DEFAULTS_VERSION = 6
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -58,15 +58,14 @@ object StationStore {
     fun load(c: Context): MutableList<Station> {
         val p = prefs(c)
         if (!p.contains(KEY_STATIONS)) {
-            val defaults = loadDefaults(c)
-            save(c, defaults)
-            p.edit().putInt(KEY_DEFAULTS_VER, DEFAULTS_VERSION).apply()
-            return defaults
+            // Первый запуск: список пустой, станции добавятся после выбора стран (applyPacks)
+            return mutableListOf()
         }
         val result = readSaved(c)
         if (p.getInt(KEY_DEFAULTS_VER, 1) < DEFAULTS_VERSION) {
             val byUrl = result.associateBy { it.url }
-            loadDefaults(c).forEach { d ->
+            // Обновление набора «из коробки» касается только Кыргызстана (им пользовались до выбора стран)
+            loadPack(c, "kg").forEach { d ->
                 val existing = byUrl[d.url] ?: result.firstOrNull { r -> d.streams.any { it.url == r.url } }
                 if (existing == null) {
                     result += d
@@ -109,12 +108,60 @@ object StationStore {
         prefs(c).edit().putString(KEY_STATIONS, arr.toString()).apply()
     }
 
-    /** Станции «из коробки» — файл assets/stations.m3u. */
-    private fun loadDefaults(c: Context): MutableList<Station> = try {
-        val text = c.assets.open("stations.m3u").bufferedReader().use { it.readText() }
+    /** Набор станций страны — файл assets/packs/<код>.m3u (порядок = популярность). */
+    private fun loadPack(c: Context, code: String): MutableList<Station> = try {
+        val text = c.assets.open("packs/$code.m3u").bufferedReader().use { it.readText() }
         Playlists.parse(text).map { Station(newId(), it.name, it.url, it.logo, it.streams.toMutableList()) }.toMutableList()
     } catch (_: Exception) {
         mutableListOf()
+    }
+
+    // ---------------------------------------------------------------- первый запуск: язык и страны
+
+    /** Страны, наборы которых можно добавить, и их порядок в выборе. */
+    val PACKS = listOf("ru", "kg", "uz", "kz")
+
+    private const val KEY_ONBOARDED = "onboarded"
+    private const val KEY_LANG_SET = "lang_set"
+
+    /** Показывать выбор языка и стран только на «чистой» установке; у тех, у кого станции уже есть, ничего не меняется. */
+    fun needsOnboarding(c: Context): Boolean {
+        val p = prefs(c)
+        if (p.getBoolean(KEY_ONBOARDED, false)) return false
+        if (p.contains(KEY_STATIONS)) {
+            p.edit().putBoolean(KEY_ONBOARDED, true).apply()
+            return false
+        }
+        return true
+    }
+
+    fun languageChosen(c: Context) = prefs(c).getBoolean(KEY_LANG_SET, false)
+    fun markLanguageChosen(c: Context) = prefs(c).edit().putBoolean(KEY_LANG_SET, true).apply()
+    fun finishOnboarding(c: Context) = prefs(c).edit().putBoolean(KEY_ONBOARDED, true).apply()
+
+    /**
+     * Добавить в основной список станции выбранных стран. Самые популярные сверху:
+     * при нескольких странах первые места всех стран идут вперемешку (1-я, 1-я, 1-я, 2-я…).
+     * Уже имеющиеся станции (по ссылке) не дублируются. Возвращает число добавленных.
+     */
+    fun applyPacks(c: Context, codes: List<String>): Int {
+        val list = load(c)
+        val have = list.map { it.url }.toMutableSet()
+        val packs = codes.map { loadPack(c, it) }
+        var added = 0
+        val maxLen = packs.maxOfOrNull { it.size } ?: 0
+        for (i in 0 until maxLen) {
+            for (pack in packs) {
+                val s = pack.getOrNull(i) ?: continue
+                if (have.add(s.url)) {
+                    list += s
+                    added++
+                }
+            }
+        }
+        save(c, list)
+        prefs(c).edit().putInt(KEY_DEFAULTS_VER, DEFAULTS_VERSION).apply()
+        return added
     }
 
     // ---------------------------------------------------------------- каталог и «недавно удалённые»

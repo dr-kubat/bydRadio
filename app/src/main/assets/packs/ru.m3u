@@ -1,0 +1,46 @@
+#EXTM3U
+# Россия: популярные станции (порядок по охвату и узнаваемости)
+#EXTINF:-1,Дорожное радио
+https://dorognoe.hostingradio.ru/dorognoe
+#EXTINF:-1 tvg-logo="https://avtoradio.kg/wp-content/uploads/2023/11/avtoradio-logo-1-1.png",Авторадио
+https://gpm.hostingradio.ru/gpm-avtoradio495.aacp
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/eK_4_sZIGSeg.png" streams="http://ep128.hostingradio.ru:8030/ep128@128 https://ep256.hostingradio.ru:8052/europaplus256.mp3@256",Европа Плюс
+https://ep256.hostingradio.ru:8052/europaplus256.mp3
+#EXTINF:-1,Русское радио
+https://rusradio.hostingradio.ru/rusradio96.aacp
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/RETRO_FM_104.5_500_white_1.png" streams="https://retro.hostingradio.ru:8043/retro128@128 http://retroserver.streamr.ru:8043/retro256.mp3@256",Ретро FM
+https://retro.hostingradio.ru:8043/retro128
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/hit_2.png",Хит FM
+https://hitfm.hostingradio.ru/hitfm96.aacp
+#EXTINF:-1,Love Radio
+http://stream.loveradio.ru:80/12_love_28?type=.aac&UID=1B6AF87B157BF702FDD6E15E94DE67CC
+#EXTINF:-1,Радио Energy
+https://gpm.hostingradio.ru/gpm-energyfm495.aacp
+#EXTINF:-1,Юмор FM
+https://gpm.hostingradio.ru/gpm-humorfm495.aacp
+#EXTINF:-1,DFM
+https://dfm.hostingradio.ru/dfm96.aacp
+#EXTINF:-1 tvg-logo="https://radio.record.kg/assets/images/logo.png",Радио Record
+https://radiorecord.hostingradio.ru/rr_main96.aacp
+#EXTINF:-1,Маруся FM
+https://spb1.radio-holding.ru/marusya_default
+#EXTINF:-1,Наше радио
+https://nashe1.hostingradio.ru:80/nashe-128.mp3
+#EXTINF:-1,Новое радио
+https://icecast-newradio.cdnvideo.ru/newradio3
+#EXTINF:-1,Радио Шансон
+http://chanson.hostingradio.ru:8041/chanson128.mp3
+#EXTINF:-1 streams="https://icecast-vgtrk.cdnvideo.ru/mayakfm_aac_64kbps@64 https://icecast-vgtrk.cdnvideo.ru/mayakfm_mp3_128kbps@128 https://icecast-vgtrk.cdnvideo.ru/mayakfm_mp3_192kbps@192",Маяк
+https://icecast-vgtrk.cdnvideo.ru/mayakfm_mp3_192kbps
+#EXTINF:-1 streams="http://icecast.vgtrk.cdnvideo.ru/vestifm_mp3_64kbps@64 http://icecast.vgtrk.cdnvideo.ru/vestifm_mp3_128kbps@128 https://icecast.vgtrk.cdnvideo.ru/vestifm_mp3_192kbps@192",Вести FM
+https://icecast.vgtrk.cdnvideo.ru/vestifm_mp3_192kbps
+#EXTINF:-1,Comedy Radio
+https://gpm.hostingradio.ru/gpm-comedyradio495.aacp
+#EXTINF:-1,Business FM
+https://bfm.hostingradio.ru:9075/fm
+#EXTINF:-1,Радио 7 на семи холмах
+http://retroserver.streamr.ru:8040/radio7256.mp3
+#EXTINF:-1,Monte Carlo
+http://montecarlo.hostingradio.ru/montecarlo96.aacp
+#EXTINF:-1,Серебряный дождь
+http://silverrain.hostingradio.ru/silver128.mp3

@@ -105,4 +105,14 @@
     <string name="removed_one">Убрано: %1$s</string>
     <string name="menu_theme">Цветовая тема</string>
     <string name="countries_count">стран: %1$d</string>
+    <string name="live_air">Прямой эфир</string>
+    <string name="onboard_country_title">Выберите страны: добавим самые популярные станции</string>
+    <string name="onboard_done">Готово</string>
+    <string name="onboard_skip">Пропустить</string>
+    <string name="country_ru">Россия</string>
+    <string name="country_kg">Кыргызстан</string>
+    <string name="country_uz">Узбекистан</string>
+    <string name="country_kz">Казахстан</string>
+    <string name="menu_language">Язык приложения</string>
+    <string name="menu_packs">Добавить популярные станции стран</string>
 </resources>

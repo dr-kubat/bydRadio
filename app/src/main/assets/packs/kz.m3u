@@ -1,0 +1,44 @@
+#EXTM3U
+# Казахстан: популярные станции
+#EXTINF:-1,Радио NS
+https://icecast.ns.kz/radions
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/eK_4_sZIGSeg.png",Европа Плюс Казахстан
+https://emgregion.hostingradio.ru:8064/kazakhstan.europaplus.mp3
+#EXTINF:-1,Love Radio
+https://stream.gakku.tv:8443/love128.mp3
+#EXTINF:-1,Русское радио Азия
+https://rusradio.cdnqb.net/stream
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/hit_2.png",Хит FM
+https://hitfm.hostingradio.ru/hitfm96.aacp
+#EXTINF:-1 tvg-logo="https://app.radio-tochka.com/media/app_radio_logos/RETRO_FM_104.5_500_white_1.png",Ретро FM Казахстан
+https://europaplus.hostingradio.ru:8014/retro320.mp3
+#EXTINF:-1 tvg-logo="https://avtoradio.kg/wp-content/uploads/2023/11/avtoradio-logo-1-1.png",Авторадио
+http://episodes.ne.fm:8000/AVTORADIO_256
+#EXTINF:-1,Шалқар радиосы
+https://radio-streams.kaztrk.kz/shalqar/shalqar/icecast.audio
+#EXTINF:-1,Астана радиосы
+https://radio-streams.kaztrk.kz/astana/astana/icecast.audio
+#EXTINF:-1,Қазақ радиосы
+https://radio-streams.kaztrk.kz/qazradio/qazradio/icecast.audio
+#EXTINF:-1,Energy FM
+http://89.219.34.117:8008/NEWENERGY_256k
+#EXTINF:-1,Жаңа FM
+https://live.zhanafm.kz:8443/zhanafm_onair
+#EXTINF:-1,Юмор FM Казахстан
+https://live.zhanafm.kz:8443/veseloeradio_onair
+#EXTINF:-1,Tengri FM
+http://91.201.214.229:8000/tengrifm
+#EXTINF:-1,Жулдыз FM
+http://91.201.214.229:8000/zhulduz
+#EXTINF:-1,Business FM Казахстан
+https://kvs01.businessfm.kz/businessfm
+#EXTINF:-1,Radio Classic
+https://radio-streams.kaztrk.kz/classic/classic/icecast.audio
+#EXTINF:-1,Радио 7 Казахстан
+https://listen2.myradio24.com/8334
+#EXTINF:-1,Lux FM
+https://icecast.luxfm.kz/luxfm
+#EXTINF:-1,Radio City Almaty
+https://icecast.cityradio.kz/city
+#EXTINF:-1,Bulbul FM
+https://radiobulbul.stream.laut.fm/radiobulbul

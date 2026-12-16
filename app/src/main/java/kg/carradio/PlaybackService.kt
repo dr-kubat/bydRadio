@@ -92,7 +92,7 @@ class PlaybackService : MediaSessionService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        session = MediaSession.Builder(this, DashboardPlayer(player) { StationStore.covers(this) })
+        session = MediaSession.Builder(this, DashboardPlayer(player, Locales.wrap(this).getString(R.string.live_air)) { StationStore.covers(this) })
             .setSessionActivity(openApp)
             .setCallback(object : MediaSession.Callback {
                 // Контроллер передаёт адрес потока в requestMetadata — восстанавливаем URI
@@ -137,7 +137,7 @@ class PlaybackService : MediaSessionService() {
  * и всегда держит название станции и логотип в метаданных.
  */
 @OptIn(UnstableApi::class)
-class DashboardPlayer(player: Player, private val coversEnabled: () -> Boolean) : ForwardingPlayer(player) {
+class DashboardPlayer(player: Player, private val live: String, private val coversEnabled: () -> Boolean) : ForwardingPlayer(player) {
 
     private val wrapped = HashMap<Player.Listener, Player.Listener>()
 
@@ -194,7 +194,7 @@ class DashboardPlayer(player: Player, private val coversEnabled: () -> Boolean) 
         if (raw.isEmpty() || raw == station || raw == "-") {
             // Станция не передаёт название песни — показываем станцию
             title = station
-            artist = LIVE
+            artist = live
         } else if (artist.isEmpty() || artist == station) {
             val sep = listOf(" - ", " – ", " — ").map { raw.indexOf(it) }.filter { it > 0 }.minOrNull()
             if (sep != null) {
@@ -206,7 +206,7 @@ class DashboardPlayer(player: Player, private val coversEnabled: () -> Boolean) 
         }
 
         var art = m.artworkUri ?: item?.artworkUri
-        if (artist != LIVE && title != station && title.isNotBlank() && coversEnabled()) {
+        if (artist != live && title != station && title.isNotBlank() && coversEnabled()) {
             val key = CoverFinder.key(artist, title)
             val found = CoverFinder.cached(key)
             if (found != null) {
@@ -226,7 +226,6 @@ class DashboardPlayer(player: Player, private val coversEnabled: () -> Boolean) 
     }
 
     companion object {
-        const val LIVE = "Прямой эфир"
 
         private val CP1251: Charset = Charset.forName("windows-1251")
         private val CP1252: Charset = Charset.forName("windows-1252")
