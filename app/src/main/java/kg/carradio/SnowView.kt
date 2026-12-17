@@ -13,10 +13,15 @@ class SnowView(context: Context) : View(context) {
 
     private class Flake(
         var x: Float, var y: Float, val r: Float, val speed: Float,
-        val drift: Float, val phase: Float, val alpha: Int
+        val drift: Float, val phase: Float, val alpha: Int,
+        val spin: Float, var angle: Float
     )
 
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFFFFFFFF.toInt()
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x33FFFFFF }
     private val flakes = ArrayList<Flake>()
     private var last = 0L
@@ -44,7 +49,9 @@ class SnowView(context: Context) : View(context) {
             speed = (22f + size * 9f + Random.nextFloat() * 10f) * d,
             drift = (6f + Random.nextFloat() * 14f) * d,
             phase = Random.nextFloat() * 6.28f,
-            alpha = (120 + size * 25).toInt().coerceAtMost(235)
+            alpha = (120 + size * 25).toInt().coerceAtMost(235),
+            spin = (Random.nextFloat() - 0.5f) * 60f,
+            angle = Random.nextFloat() * 60f
         )
     }
 
@@ -65,11 +72,35 @@ class SnowView(context: Context) : View(context) {
             }
             if (f.x < -f.r) f.x = w + f.r else if (f.x > w + f.r) f.x = -f.r
             glow.alpha = f.alpha / 4
-            canvas.drawCircle(f.x, f.y, f.r * 1.9f, glow)
-            paint.alpha = f.alpha
-            canvas.drawCircle(f.x, f.y, f.r, paint)
+            f.angle += f.spin * dt
+            if (f.r < 2.6f * d) {
+                // совсем мелкие — просто искорки, чтобы не рябило
+                paint.style = Paint.Style.FILL
+                paint.alpha = f.alpha
+                canvas.drawCircle(f.x, f.y, f.r * 0.7f, paint)
+                paint.style = Paint.Style.STROKE
+            } else {
+                drawSnowflake(canvas, f)
+            }
         }
         postInvalidateOnAnimation()
+    }
+
+    /** Шестилучевая снежинка с «веточками» на каждом луче. */
+    private fun drawSnowflake(canvas: Canvas, f: Flake) {
+        paint.alpha = f.alpha
+        paint.strokeWidth = (f.r * 0.22f).coerceAtLeast(1f * d)
+        canvas.save()
+        canvas.translate(f.x, f.y)
+        canvas.rotate(f.angle)
+        val r = f.r * 1.6f
+        for (i in 0 until 6) {
+            canvas.drawLine(0f, 0f, 0f, -r, paint)
+            canvas.drawLine(0f, -r * 0.55f, -r * 0.3f, -r * 0.8f, paint)
+            canvas.drawLine(0f, -r * 0.55f, r * 0.3f, -r * 0.8f, paint)
+            canvas.rotate(60f)
+        }
+        canvas.restore()
     }
 
     override fun onDetachedFromWindow() {

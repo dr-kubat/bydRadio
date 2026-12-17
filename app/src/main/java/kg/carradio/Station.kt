@@ -243,6 +243,8 @@ object StationStore {
     fun btnSize(c: Context): Int = prefs(c).getInt("btn_size", 0)
     fun setBtnSize(c: Context, v: Int) = prefs(c).edit().putInt("btn_size", v).apply()
 
+    fun snow(c: Context): Boolean = prefs(c).getBoolean("snow", true)
+    fun setSnow(c: Context, v: Boolean) = prefs(c).edit().putBoolean("snow", v).apply()
     fun covers(c: Context): Boolean = prefs(c).getBoolean("covers", false)
     fun setCovers(c: Context, v: Boolean) = prefs(c).edit().putBoolean("covers", v).apply()
 

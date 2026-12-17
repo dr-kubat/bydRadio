@@ -115,4 +115,6 @@
     <string name="country_kz">Казахстан</string>
     <string name="menu_language">Язык приложения</string>
     <string name="menu_packs">Добавить популярные станции стран</string>
+    <string name="menu_snow_on">Снег на экране: ВКЛЮЧЁН</string>
+    <string name="menu_snow_off">Снег на экране: ВЫКЛЮЧЕН</string>
 </resources>

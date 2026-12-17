@@ -114,4 +114,6 @@
     <string name="country_kz">Қазақстан</string>
     <string name="menu_language">Қолданба тілі</string>
     <string name="menu_packs">Елдердің танымал станцияларын қосу</string>
+    <string name="menu_snow_on">Экрандағы қар: ҚОСУЛЫ</string>
+    <string name="menu_snow_off">Экрандағы қар: ӨШІРУЛІ</string>
 </resources>

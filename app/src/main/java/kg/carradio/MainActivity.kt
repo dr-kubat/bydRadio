@@ -45,6 +45,7 @@ class MainActivity : AppCompatActivity() {
     private var controller: MediaController? = null
 
     private lateinit var stations: MutableList<Station>
+    private var snowView: SnowView? = null
     private lateinit var adapter: StationAdapter
     // Сетки, «+» и «⋮» нет в вертикальном режиме — поэтому они могут быть null
     private var grid: RecyclerView? = null
@@ -223,8 +224,9 @@ class MainActivity : AppCompatActivity() {
     private fun setupViews() {
         setContentView(R.layout.activity_main)
         // Новогодний снегопад поверх всего экрана (нажатия проходят сквозь него)
+        snowView = SnowView(this).also { it.visibility = if (StationStore.snow(this)) View.VISIBLE else View.GONE }
         findViewById<android.view.ViewGroup>(android.R.id.content).addView(
-            SnowView(this),
+            snowView,
             android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
         )
         grid = findViewById(R.id.grid)
@@ -692,6 +694,12 @@ class MainActivity : AppCompatActivity() {
             },
             getString(R.string.menu_language) to { showLanguagePicker(first = false) },
             getString(R.string.menu_packs) to { showCountryPicker(first = false) },
+            getString(if (StationStore.snow(this)) R.string.menu_snow_on else R.string.menu_snow_off) to {
+                val v = !StationStore.snow(this)
+                StationStore.setSnow(this, v)
+                snowView?.visibility = if (v) View.VISIBLE else View.GONE
+                toast(getString(if (v) R.string.menu_snow_on else R.string.menu_snow_off))
+            },
             getString(R.string.menu_theme) to { showThemePicker() },
             getString(R.string.menu_update, BuildConfig.VERSION_NAME) to { checkForUpdate(silent = false) },
             getString(R.string.menu_clear) to {

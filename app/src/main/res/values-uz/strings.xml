@@ -114,4 +114,6 @@
     <string name="country_kz">Qozog‘iston</string>
     <string name="menu_language">Ilova tili</string>
     <string name="menu_packs">Mamlakatlarning mashhur stansiyalarini qo‘shish</string>
+    <string name="menu_snow_on">Ekrandagi qor: YOQILGAN</string>
+    <string name="menu_snow_off">Ekrandagi qor: O‘CHIRILGAN</string>
 </resources>

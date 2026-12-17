@@ -114,4 +114,6 @@
     <string name="country_kz">Казакстан</string>
     <string name="menu_language">Колдонмонун тили</string>
     <string name="menu_packs">Өлкөлөрдүн популярдуу станцияларын кошуу</string>
+    <string name="menu_snow_on">Экрандагы кар: КҮЙГҮЗҮЛГӨН</string>
+    <string name="menu_snow_off">Экрандагы кар: ӨЧҮК</string>
 </resources>
