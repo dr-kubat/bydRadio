@@ -222,6 +222,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupViews() {
         setContentView(R.layout.activity_main)
+        // Новогодний снегопад поверх всего экрана (нажатия проходят сквозь него)
+        findViewById<android.view.ViewGroup>(android.R.id.content).addView(
+            SnowView(this),
+            android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
+        )
         grid = findViewById(R.id.grid)
         stationName = findViewById(R.id.stationName)
         logoPager = findViewById(R.id.logoPager)
